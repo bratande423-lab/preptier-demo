@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrepTier — Digital SAT Learning Management (Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ================= HEADER ================= -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" href="index.html">
+      <span class="logo-mark"><span></span></span>
+      <span class="logo-text">PREP<br>TIER<small>EDUCATION</small></span>
+    </a>
+    <nav class="main-nav" id="mainNav">
+      <a href="#whom">For whom</a>
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing Plans</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="header-actions">
+      <a href="auth.html" class="btn btn-dark">Sign In</a>
+      <button class="burger" id="burger" aria-label="Menu"><i></i></button>
+    </div>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<section class="hero-wrap hero">
+  <div class="container hero-grid">
+    <div>
+      <h1><span>Digital SAT</span><span>Learning Management</span></h1>
+      <p class="lead">A unified system for teachers that simplifies class management, student administration, and Digital SAT (DSAT) preparation.</p>
+      <div class="hero-cta">
+        <a href="auth.html" class="btn btn-dark">Get Started ↗</a>
+        <a href="#whom" class="btn btn-outline">Learn More</a>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="stat-chip c1"><b>4.6 hrs</b>saved / week on test prep &amp; grading</div>
+      <div class="stat-chip c2"><b>1,200+</b>tests created</div>
+      <div class="stat-chip c3"><b>18,000+</b>assignments completed</div>
+
+      <!-- student dashboard mock -->
+      <div class="mock">
+        <div class="mock-rail">
+          <div class="mock-logo"><span class="logo-mark"><span></span></span> PREP TIER</div>
+          <div class="mock-nav">
+            <span class="on">▦ Dashboard</span>
+            <span>✎ Practice</span>
+            <span>📊 Results</span>
+            <span>❓ Question Bank</span>
+            <span>🏆 Contests</span>
+            <span>📚 Vocabulary</span>
+          </div>
+          <div class="mock-user"><span class="mock-ava">A</span><div><b style="font-size:11px;color:#0b1220">Alex</b><br><small>Student</small></div></div>
+        </div>
+        <div class="mock-body">
+          <div class="mock-hero-card">
+            <div class="date">Sunday, February 16</div>
+            <h4>Good Morning, Alex</h4>
+            <span class="mock-pill">▶ Start today's tasks</span>
+            <div class="mock-note">4 tasks waiting</div>
+          </div>
+          <div class="mock-grid2">
+            <div class="mock-card">
+              <div class="mock-label">QUESTION OF THE DAY · 7 DAYS</div>
+              <div style="font-size:11.5px;color:#0b1220;font-weight:600">Navajo (Diné) weaving patterns</div>
+              <div style="font-size:10.5px;color:#7b879c;margin-top:6px">Which choice best states the main idea…</div>
+              <div class="mock-bar" style="margin-top:10px"><i style="width:64%"></i></div>
+              <div class="mock-legend"><span>Daily streak</span><span>64%</span></div>
+            </div>
+            <div class="mock-card">
+              <div class="mock-label">RECENT SCORES</div>
+              <div class="mock-chart">
+                <i style="height:42%"></i><i style="height:55%"></i><i style="height:48%"></i>
+                <i style="height:70%"></i><i style="height:66%"></i><i style="height:88%"></i>
+              </div>
+              <div class="mock-legend"><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span></div>
+            </div>
+          </div>
+          <div class="mock-card">
+            <div class="mock-label">ACTIVE ASSIGNMENTS</div>
+            <div class="mock-row"><span class="mock-ico" style="background:#eff6ff">📝</span><div><b>Module 3 — Advanced Math</b><small>Due Feb 18 · 12 questions</small></div><span class="mock-tag" style="margin-left:auto">In progress</span></div>
+            <div class="mock-row"><span class="mock-ico" style="background:#fff7e6">📚</span><div><b>Vocabulary Set 7</b><small>Due Feb 19 · 20 words</small></div><span class="mock-tag" style="margin-left:auto">Pending</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOR WHOM ================= -->
+<section class="section whom" id="whom">
+  <div class="container">
+    <div class="section-head center">
+      <h2>For <span class="hl-blue">Teachers</span> and <span class="hl-orange">Students</span></h2>
+    </div>
+
+    <div class="whom-block">
+      <div class="whom-txt">
+        <span class="eyebrow">👨‍🏫 For teachers</span>
+        <h3>Everything you manage, in one dashboard</h3>
+        <ul class="pill-list">
+          <li>Assign tasks &amp; tests</li>
+          <li>Manage classes</li>
+          <li>Prepare and reuse tests</li>
+          <li>Track results</li>
+        </ul>
+      </div>
+      <div>
+        <!-- teacher mock -->
+        <div class="mock">
+          <div class="mock-rail">
+            <div class="mock-logo"><span class="logo-mark"><span></span></span> PREP TIER</div>
+            <div class="mock-nav">
+              <span>▦ Dashboard</span>
+              <span class="on">👥 My Classroom</span>
+              <span>💳 Seats &amp; Billing</span>
+              <span>📈 Analytics</span>
+              <span>✎ Practice</span>
+              <span>❓ Question Bank</span>
+            </div>
+            <div class="mock-user"><span class="mock-ava">T</span><div><b style="font-size:11px;color:#0b1220">Tom</b><br><small>Teacher</small></div></div>
+          </div>
+          <div class="mock-body">
+            <div class="mock-top">
+              <div><div class="mock-hi">Welcome back, Tom!</div><div class="mock-sub">Here's what's happening in your classes today.</div></div>
+              <div class="mock-search">🔍 Search classes…</div>
+            </div>
+            <div class="mock-kpis">
+              <div class="mock-kpi"><b>TOTAL CLASSES</b><strong>1</strong></div>
+              <div class="mock-kpi"><b>TOTAL STUDENTS</b><strong>18</strong></div>
+              <div class="mock-kpi"><b>ACTIVE ASSIGNMENTS</b><strong>4</strong></div>
+              <div class="mock-kpi"><b>PENDING REVIEWS</b><strong>0</strong></div>
+              <div class="mock-kpi blue"><b>AVG SCORE ACCURACY</b><strong>84%</strong></div>
+            </div>
+            <div class="mock-cols">
+              <div class="mock-card">
+                <div class="mock-label">QUICK ACTIONS</div>
+                <div class="mock-row"><span class="mock-ico" style="background:#eff6ff">＋</span><div><b>New Class</b><small>Start a new class group</small></div></div>
+                <div class="mock-row"><span class="mock-ico" style="background:#e8f7ee">👤</span><div><b>Add Students</b><small>Invite via code or email</small></div></div>
+                <div class="mock-row"><span class="mock-ico" style="background:#fff7e6">📚</span><div><b>Assign Homework</b><small>Assign a practice test</small></div></div>
+              </div>
+              <div class="mock-card">
+                <div class="mock-label">ACTIVE CLASSES</div>
+                <div class="mock-class">
+                  <div class="mock-thumb">5</div>
+                  <div><span class="mock-tag">READING &amp; WRITING</span><div style="font-weight:600;color:#0b1220;margin-top:6px">SAT Foundations</div><small style="color:#2563eb;font-weight:600">Open class →</small></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="whom-block rev">
+      <div>
+        <!-- student mock -->
+        <div class="mock">
+          <div class="mock-rail">
+            <div class="mock-logo"><span class="logo-mark"><span></span></span> PREP TIER</div>
+            <div class="mock-nav">
+              <span class="on">▦ Dashboard</span>
+              <span>✎ Practice</span>
+              <span>📊 Results</span>
+              <span>❓ Question Bank</span>
+              <span>🏆 Contests</span>
+              <span>📚 Vocabulary</span>
+            </div>
+            <div class="mock-user"><span class="mock-ava">S</span><div><b style="font-size:11px;color:#0b1220">Sara</b><br><small>Student</small></div></div>
+          </div>
+          <div class="mock-body">
+            <div class="mock-top">
+              <div><div class="mock-hi">Hi Sara 👋</div><div class="mock-sub">You're 3 tasks away from your weekly goal.</div></div>
+            </div>
+            <div class="mock-kpis">
+              <div class="mock-kpi"><b>ASSIGNMENTS DONE</b><strong>12</strong></div>
+              <div class="mock-kpi"><b>AVG SCORE</b><strong>84%</strong></div>
+              <div class="mock-kpi blue"><b>DAY STREAK</b><strong>7</strong></div>
+            </div>
+            <div class="mock-card">
+              <div class="mock-label">PROGRESS — READING &amp; WRITING</div>
+              <div class="mock-bar"><i style="width:78%"></i></div>
+              <div class="mock-legend"><span>Information &amp; Ideas</span><span>78%</span></div>
+              <div class="mock-bar" style="margin-top:9px"><i style="width:61%;background:#f97316"></i></div>
+              <div class="mock-legend"><span>Standard English Conventions</span><span>61%</span></div>
+              <div class="mock-bar" style="margin-top:9px"><i style="width:85%;background:#16a34a"></i></div>
+              <div class="mock-legend"><span>Algebra</span><span>85%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="whom-txt">
+        <span class="eyebrow">🎓 For students</span>
+        <h3>Practice, submit, and see your growth</h3>
+        <ul class="pill-list">
+          <li>Receive assignments</li>
+          <li>Take tests online</li>
+          <li>View results &amp; feedback</li>
+          <li>Track progress</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HOW IT WORKS ================= -->
+<section class="section">
+  <div class="container">
+    <div class="section-head center">
+      <span class="eyebrow">Workflow</span>
+      <h2>How it works?</h2>
+      <p>Four simple steps from class setup to auto-graded results.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num"><i>1</i> Class created in seconds</div>
+        <div class="step-shot"><div class="mini"><b>SAT Foundations</b>18 students · Reading &amp; Writing<br><span class="mock-tag" style="margin-top:8px;display:inline-block">Active</span></div></div>
+      </div>
+      <div class="step">
+        <div class="step-num"><i>2</i> Reuse tests or create new</div>
+        <div class="step-shot"><div class="mini"><b>Assignment builder</b>☑ Full practice test<br>☑ Question bank<br>☑ Custom homework</div></div>
+      </div>
+      <div class="step">
+        <div class="step-num"><i>3</i> Online or in class</div>
+        <div class="step-shot"><div class="mini"><b>Module 1 — Algebra</b>Solve for x: 3x + 7 = 22<br><br>○ A) x = 3<br>● B) x = 5<br>○ C) x = 7<br>○ D) x = 9</div></div>
+      </div>
+      <div class="step">
+        <div class="step-num"><i>4</i> Auto-graded &amp; stored</div>
+        <div class="step-shot"><div class="mini"><b>Results</b>Total: 1340<br>Reading &amp; Writing: 680<br>Math: 660<br><div class="mock-bar" style="margin-top:8px"><i style="width:82%"></i></div></div></div>
+      </div>
+    </div>
+    <p style="text-align:center;margin-top:34px;font-size:17px;color:#0b1220;font-weight:500">Teachers save time. Students stay on track.</p>
+  </div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section class="section soft" id="features">
+  <div class="container">
+    <div class="section-head center">
+      <span class="eyebrow">Features</span>
+      <h2>What does PrepTier include?</h2>
+      <p>Full-length Digital SAT practice tests, a diagnostic exam, a question bank, and class tools for teachers to assign and track student progress.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat">
+        <div class="feat-ico">📘</div>
+        <h3>Structured Exam Content</h3>
+        <p>Every practice test follows the Digital SAT's real module structure and section timing.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-ico">🗂️</div>
+        <h3>Class Management Made Simple</h3>
+        <p>Teachers create classes, assign practice, and reuse tests in a few clicks.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-ico">🎯</div>
+        <h3>Practice That Builds Skills</h3>
+        <p>Targeted drills adapt to the reading, writing, and math skills each student needs most.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-ico">📈</div>
+        <h3>Progress You Can See</h3>
+        <p>Every test and assignment is auto-graded, so progress is visible the moment it's done.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-ico">👩‍🏫</div>
+        <h3>Designed For Teachers</h3>
+        <p>Assign, track, and grade an entire class from one dashboard — no manual grading.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-ico">⚙️</div>
+        <h3>Scalable And Flexible</h3>
+        <p>Works for a single tutor or an entire school, from one class to hundreds of students.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TESTIMONIALS ================= -->
+<section class="section">
+  <div class="container">
+    <div class="section-head center">
+      <span class="eyebrow">Testimonials</span>
+      <h2>Trusted by Educators Worldwide</h2>
+    </div>
+    <div class="tst-grid">
+      <div class="tst">
+        <p>“The practice tests are realistic and the interface is simple. I raised my reading score from 620 to 720 in two months of steady practice.”</p>
+        <div class="tst-foot"><span class="tst-ava">M</span><div><b>Malika R.</b><small>Verified PrepTier student</small></div><span class="tst-score">720 EBRW</span></div>
+      </div>
+      <div class="tst">
+        <p>“Everything is organized in one place — assignments, results, vocabulary. I finally understood exactly which topics I needed to fix.”</p>
+        <div class="tst-foot"><span class="tst-ava">J</span><div><b>Jasur T.</b><small>Verified PrepTier student</small></div><span class="tst-score">1420 SAT</span></div>
+      </div>
+      <div class="tst">
+        <p>“As a teacher I save hours every week. I assign a test in seconds and the results are graded before the class even ends.”</p>
+        <div class="tst-foot"><span class="tst-ava">D</span><div><b>Doniyor K.</b><small>Verified PrepTier teacher</small></div><span class="tst-score">3 classes</span></div>
+      </div>
+      <div class="tst">
+        <p>“I practiced daily with the question bank and contests. The real test felt familiar because I had already seen every question type.”</p>
+        <div class="tst-foot"><span class="tst-ava">Z</span><div><b>Zilola A.</b><small>Verified PrepTier student</small></div><span class="tst-score">1510 SAT</span></div>
+      </div>
+      <div class="tst">
+        <p>“The progress charts motivate my students more than any spreadsheet ever did. They can see their own improvement week by week.”</p>
+        <div class="tst-foot"><span class="tst-ava">S</span><div><b>Shahzod M.</b><small>Verified PrepTier teacher</small></div><span class="tst-score">Learning centre</span></div>
+      </div>
+      <div class="tst">
+        <p>“Clear explanations after every question made the difference. I went from test anxiety to a score I'm proud of.”</p>
+        <div class="tst-foot"><span class="tst-ava">N</span><div><b>Nargiza S.</b><small>Verified PrepTier student</small></div><span class="tst-score">1390 SAT</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section class="section soft">
+  <div class="container">
+    <div class="results-band">
+      <h2>Proven Student Results</h2>
+      <div class="res-grid">
+        <div class="res-item"><b>+160 pts</b><span>SAT score increase</span></div>
+        <div class="res-item"><b>2.4×</b><span>faster test completion</span></div>
+        <div class="res-item"><b>91%</b><span>students improve over time</span></div>
+        <div class="res-item"><b>+89%</b><span>assignment completion rate</span></div>
+        <div class="res-item"><b>3×</b><span>faster feedback cycles</span></div>
+        <div class="res-item"><b>84%</b><span>on-time submissions</span></div>
+      </div>
+      <div class="res-chart">
+        <i data-l="Week 1" style="height:34%"></i>
+        <i data-l="Week 2" style="height:44%"></i>
+        <i data-l="Week 3" style="height:41%"></i>
+        <i data-l="Week 4" style="height:58%"></i>
+        <i data-l="Week 5" style="height:66%"></i>
+        <i data-l="Week 6" style="height:74%"></i>
+        <i data-l="Week 7" style="height:83%"></i>
+        <i data-l="Week 8" style="height:96%"></i>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRICING ================= -->
+<section class="section" id="pricing">
+  <div class="container">
+    <div class="section-head center">
+      <span class="eyebrow">Pricing</span>
+      <h2>Flexible Plans. Clear Value.</h2>
+      <p>Build your foundation with Free, keep a daily routine with Pro, or get more exam practice and full contest access with Elite.</p>
+    </div>
+    <div class="price-grid">
+      <div class="plan">
+        <div class="plan-tier">FREE</div>
+        <div class="plan-price">$0.00<small>/month</small></div>
+        <div class="plan-name">Free Tier</div>
+        <div class="plan-desc">Start with the essentials, at no cost.</div>
+        <ul class="plan-feats">
+          <li>Access to free practice exams</li>
+          <li>1 AI study plan / month</li>
+          <li>5 new vocabulary words / day</li>
+          <li>Unlimited standard vocabulary lists</li>
+          <li>Free contests</li>
+        </ul>
+        <a href="auth.html" class="btn btn-outline btn-block">Get started for free</a>
+      </div>
+      <div class="plan pop">
+        <div class="plan-tag">POPULAR</div>
+        <div class="plan-tier">PRO</div>
+        <div class="plan-price">$10.00<small>/month</small></div>
+        <div class="plan-name">Pro Subscription</div>
+        <div class="plan-desc">Everything in Free, plus more tools for daily practice.</div>
+        <ul class="plan-feats">
+          <li>50 PrepTier questions / day</li>
+          <li>20 first-time exams + 10 retakes / month</li>
+          <li>Fully unlocked AI plans, 2 updates / month</li>
+          <li>20 new vocabulary words / day</li>
+          <li>Save your own vocabulary words</li>
+          <li>Free + standard paid contests</li>
+        </ul>
+        <a href="auth.html" class="btn btn-dark btn-block">Get started</a>
+      </div>
+      <div class="plan">
+        <div class="plan-tier">ELITE</div>
+        <div class="plan-price">$20.00<small>/month</small></div>
+        <div class="plan-name">Elite Subscription</div>
+        <div class="plan-desc">Everything in Pro, with higher limits and every contest tier.</div>
+        <ul class="plan-feats">
+          <li>100 PrepTier questions / day</li>
+          <li>30 first-time exams + 20 retakes / month</li>
+          <li>Priority AI plans, 3 updates / month</li>
+          <li>30 new vocabulary words / day</li>
+          <li>Save your own vocabulary words</li>
+          <li>All contests, including Elite prize contests</li>
+        </ul>
+        <a href="auth.html" class="btn btn-outline btn-block">Get started</a>
+      </div>
+    </div>
+    <p class="plan-note">Question and vocabulary allowances reset daily. Exam credits and AI study plan allowances reset monthly.<br>
+    Paid plans are charged automatically every month until you cancel. Cancel anytime from your account.</p>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="section soft" id="faq">
+  <div class="container">
+    <div class="section-head center">
+      <span class="eyebrow">FAQ</span>
+      <h2>Frequently Asked Questions</h2>
+    </div>
+    <div class="faq">
+      <div class="faq-item">
+        <button class="faq-q">What is PrepTier? <i>+</i></button>
+        <div class="faq-a"><p>PrepTier is a demo learning management platform for Digital SAT preparation. It gives teachers class, assignment, and testing tools, and gives students practice tests, a question bank, vocabulary drills, and auto-graded results — all in one place.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Is PrepTier affiliated with the College Board? <i>+</i></button>
+        <div class="faq-a"><p>No. This is a demo project and is not affiliated with, endorsed by, or connected to the College Board in any way.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">How does billing work? <i>+</i></button>
+        <div class="faq-a"><p>Plans are billed monthly in advance. You can upgrade, downgrade, or cancel at any time from your account settings; access continues until the end of the paid period.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Do students need technical skills to use the platform? <i>+</i></button>
+        <div class="faq-a"><p>Not at all. Students receive an invite or class code, log in, and start the assignments their teacher shared. Everything runs in the browser — no installation needed.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Can I track my progress over time? <i>+</i></button>
+        <div class="faq-a"><p>Yes. Every test and assignment is stored automatically, and the Results view shows your score history, section breakdowns, and skill-by-skill progress.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Is this platform suitable for learning centres? <i>+</i></button>
+        <div class="faq-a"><p>Yes. It scales from a single tutor with one class to a centre running many classes and hundreds of students, with shared question banks and reporting.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Do you offer any features for teachers? <i>+</i></button>
+        <div class="faq-a"><p>Teachers can create classes, invite students, build or reuse tests, assign homework with deadlines, and watch auto-graded results arrive in a single dashboard.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="section">
+  <div class="container">
+    <div class="cta-band">
+      <span class="eyebrow">Ready when you are</span>
+      <h2>Make your next practice session count.</h2>
+      <a href="auth.html" class="btn btn-white">Get started for free</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <a class="logo" href="index.html">
+          <span class="logo-mark"><span></span></span>
+          <span class="logo-text">PREP<br>TIER<small>EDUCATION</small></span>
+        </a>
+        <p>Digital SAT practice, assignments, and progress tracking in one place for students and teachers.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Explore</h4>
+        <a href="#whom">For whom</a>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing Plans</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="footer-col">
+        <h4>Your account</h4>
+        <a href="auth.html">Sign in</a>
+        <a href="auth.html">Create an account</a>
+        <a href="student.html">Student demo</a>
+        <a href="teacher.html">Teacher demo</a>
+      </div>
+      <div class="footer-col">
+        <h4>Support</h4>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Refund &amp; Cancellation</a>
+        <a href="#">Contact</a>
+      </div>
+    </div>
+    <p class="disclaimer">SAT is a trademark registered by the College Board. These names are used on this website for identification only. PrepTier is a demo project, not affiliated with or endorsed by the College Board.</p>
+    <div class="footer-bottom">
+      <span>© 2026 PrepTier Demo. All rights reserved.</span>
+      <span>Made for demonstration purposes.</span>
+    </div>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" aria-label="Back to top">↑</button>
+
+<script src="js/main.js"></script>
+</body>
+</html>

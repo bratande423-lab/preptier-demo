@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teacher Dashboard — PrepTier Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="dash">
+<div class="dash-shell">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="side" id="side">
+    <a class="logo" href="index.html">
+      <span class="logo-mark"><span></span></span>
+      <span class="logo-text">PREP<br>TIER<small>EDUCATION</small></span>
+    </a>
+    <div class="side-label">Menu</div>
+    <button class="nav-item on" data-view="home"><span class="nav-ico">▦</span> Dashboard</button>
+    <button class="nav-item" data-view="class"><span class="nav-ico">👥</span> My Classroom</button>
+    <button class="nav-item" data-view="assign"><span class="nav-ico">📝</span> Assignments</button>
+    <button class="nav-item" data-view="tests"><span class="nav-ico">✎</span> Tests</button>
+    <button class="nav-item" data-view="bank"><span class="nav-ico">❓</span> Question Bank</button>
+    <button class="nav-item" data-view="analytics"><span class="nav-ico">📈</span> Analytics</button>
+    <div class="side-label">Account</div>
+    <button class="nav-item" data-view="billing"><span class="nav-ico">💳</span> Seats &amp; Billing</button>
+
+    <div class="side-user">
+      <span class="ava" id="avatar">T</span>
+      <div><b id="userName">Teacher</b><small>Teacher plan · Pro</small></div>
+      <button style="margin-left:auto;color:#7b879c" title="Sign out" id="logoutBtn">⎋</button>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="dash-main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn">☰</button>
+      <h1 id="viewTitle">Dashboard</h1>
+      <div class="top-search">🔍 Search classes…</div>
+      <a href="index.html" class="btn btn-soft btn-sm">← Site</a>
+    </header>
+
+    <main class="dash-body" id="body">
+
+      <!-- ===== HOME ===== -->
+      <section data-view="home">
+        <div class="row-between">
+          <div>
+            <h2 style="font-size:24px" id="welcome">Welcome back!</h2>
+            <p style="font-size:14.5px;color:#7b879c">Here's what's happening in your classes today.</p>
+          </div>
+          <button class="btn btn-dark" id="newClassBtn">＋ New Class</button>
+        </div>
+
+        <div class="kpi-grid" style="margin-top:18px">
+          <div class="kpi"><b>Total classes</b><strong>3</strong></div>
+          <div class="kpi"><b>Total students</b><strong>54</strong></div>
+          <div class="kpi"><b>Active assignments</b><strong>7</strong></div>
+          <div class="kpi"><b>Pending reviews</b><strong>2</strong></div>
+          <div class="kpi blue"><b>Avg score accuracy</b><strong>84%</strong></div>
+        </div>
+
+        <div class="grid-2" style="margin-top:18px">
+          <div class="card">
+            <h3>Quick actions</h3>
+            <div class="sub" style="margin-bottom:14px">Common tasks in one click.</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div class="list-row" style="cursor:pointer" id="qaClass">
+                <span class="lr-ico">＋</span><div><b>New Class</b><small>Start a new class group</small></div>
+                <span class="lr-end">→</span>
+              </div>
+              <div class="list-row" style="cursor:pointer" id="qaStudents">
+                <span class="lr-ico" style="background:#e8f7ee;color:#16a34a">👤</span>
+                <div><b>Add Students</b><small>Invite via code or email</small></div>
+                <span class="lr-end">→</span>
+              </div>
+              <div class="list-row" style="cursor:pointer" id="qaAssign">
+                <span class="lr-ico" style="background:#fff7e6;color:#d97706">📚</span>
+                <div><b>Assign Homework</b><small>Assign a practice test</small></div>
+                <span class="lr-end">→</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row-between"><div><h3>Active classes</h3><div class="sub">3 classes running</div></div>
+              <button class="btn btn-soft btn-sm" data-goto="class">Manage</button></div>
+            <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px" id="homeClasses"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <div class="row-between"><div><h3>Leaderboard</h3><div class="sub">SAT Foundations · top performers</div></div>
+            <span class="badge prog">This month</span></div>
+          <div class="table-wrap" style="margin-top:12px">
+            <table class="tbl">
+              <thead><tr><th>#</th><th>Student</th><th>Best score</th><th>Tests</th><th>Accuracy</th></tr></thead>
+              <tbody id="homeLeaders"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== MY CLASSROOM ===== -->
+      <section data-view="class" class="hidden">
+        <div class="row-between">
+          <div><h3 style="font-size:20px">My Classroom</h3><p style="font-size:14px;color:#7b879c">Classes, students, and seats.</p></div>
+          <button class="btn btn-dark btn-sm" id="newClassBtn2">＋ New Class</button>
+        </div>
+        <div class="grid-3" id="classGrid" style="margin-top:16px"></div>
+
+        <div class="card" style="margin-top:18px">
+          <div class="row-between"><div><h3>Students — SAT Foundations</h3><div class="sub">18 students enrolled</div></div>
+            <button class="btn btn-soft btn-sm" id="inviteBtn">＋ Invite students</button></div>
+          <div class="table-wrap" style="margin-top:12px">
+            <table class="tbl">
+              <thead><tr><th>Student</th><th>Email</th><th>Progress</th><th>Best score</th><th>Status</th></tr></thead>
+              <tbody id="studentTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ASSIGNMENTS ===== -->
+      <section data-view="assign" class="hidden">
+        <div class="row-between">
+          <div><h3 style="font-size:20px">Assignments</h3><p style="font-size:14px;color:#7b879c">Assign tests and track completion.</p></div>
+          <button class="btn btn-dark btn-sm" id="assignBtn">＋ New Assignment</button>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead><tr><th>Task</th><th>Class</th><th>Due</th><th>Completed</th><th>Status</th><th></th></tr></thead>
+              <tbody id="assignTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TESTS ===== -->
+      <section data-view="tests" class="hidden">
+        <div class="row-between">
+          <div><h3 style="font-size:20px">Tests</h3><p style="font-size:14px;color:#7b879c">Reuse existing tests or build new ones.</p></div>
+          <button class="btn btn-dark btn-sm" id="newTestBtn">＋ Create test</button>
+        </div>
+        <div class="grid-3" id="testGrid" style="margin-top:16px"></div>
+      </section>
+
+      <!-- ===== QUESTION BANK ===== -->
+      <section data-view="bank" class="hidden">
+        <div class="row-between">
+          <div><h3 style="font-size:20px">Question Bank</h3><p style="font-size:14px;color:#7b879c">Pick questions to build an assignment.</p></div>
+          <button class="btn btn-soft btn-sm" id="useSelBtn">Use selected (0)</button>
+        </div>
+        <div id="bankList" style="display:flex;flex-direction:column;gap:14px;margin-top:16px"></div>
+      </section>
+
+      <!-- ===== ANALYTICS ===== -->
+      <section data-view="analytics" class="hidden">
+        <div class="kpi-grid">
+          <div class="kpi"><b>Avg class score</b><strong>1287</strong><small>▲ 45 vs last month</small></div>
+          <div class="kpi"><b>Completion rate</b><strong>89%</strong><small>▲ 6%</small></div>
+          <div class="kpi blue"><b>On-time submissions</b><strong>84%</strong></div>
+        </div>
+        <div class="grid-2" style="margin-top:18px">
+          <div class="card">
+            <h3>Class average over time</h3><div class="sub">Last 8 weeks</div>
+            <div class="bars" id="anaBars" style="margin-top:16px"></div>
+          </div>
+          <div class="card">
+            <h3>Skill accuracy</h3><div class="sub">Across all submissions</div>
+            <div style="display:flex;flex-direction:column;gap:14px;margin-top:16px" id="anaDomains"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== BILLING ===== -->
+      <section data-view="billing" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge prog">PRO PLAN</span>
+            <h3 style="margin-top:12px">Teacher Pro — $10/month</h3>
+            <div class="sub">Next billing: March 1, 2026</div>
+            <ul class="plan-feats" style="margin-top:16px">
+              <li>Up to 5 classes</li>
+              <li>150 students</li>
+              <li>Unlimited test creation</li>
+              <li>Full analytics history</li>
+            </ul>
+            <div style="display:flex;gap:10px">
+              <button class="btn btn-dark btn-sm" id="upgradeBtn">Upgrade to Elite</button>
+              <button class="btn btn-outline btn-sm">Cancel plan</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Seats</h3><div class="sub">Student seats used this cycle</div>
+            <div class="prog-line" style="margin-top:16px">
+              <div class="pl-top"><span>54 / 150 seats</span><span>36%</span></div>
+              <div class="prog-track"><i style="width:36%"></i></div>
+            </div>
+            <div class="prog-line" style="margin-top:18px">
+              <div class="pl-top"><span>Classes</span><span>3 / 5</span></div>
+              <div class="prog-track o"><i style="width:60%"></i></div>
+            </div>
+            <p style="font-size:13.5px;color:#7b879c;margin-top:20px">Seats free up automatically when a student leaves a class.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/teacher.js"></script>
+</body>
+</html>

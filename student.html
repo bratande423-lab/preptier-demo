@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Dashboard — PrepTier Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="dash">
+<div class="dash-shell">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="side" id="side">
+    <a class="logo" href="index.html">
+      <span class="logo-mark"><span></span></span>
+      <span class="logo-text">PREP<br>TIER<small>EDUCATION</small></span>
+    </a>
+    <div class="side-label">Menu</div>
+    <button class="nav-item on" data-view="home"><span class="nav-ico">▦</span> Dashboard</button>
+    <button class="nav-item" data-view="practice"><span class="nav-ico">✎</span> Practice</button>
+    <button class="nav-item" data-view="results"><span class="nav-ico">📊</span> Results</button>
+    <button class="nav-item" data-view="bank"><span class="nav-ico">❓</span> Question Bank</button>
+    <button class="nav-item" data-view="contests"><span class="nav-ico">🏆</span> Contests</button>
+    <button class="nav-item" data-view="vocab"><span class="nav-ico">📚</span> Vocabulary</button>
+    <div class="side-label">Class</div>
+    <button class="nav-item" data-view="assignments"><span class="nav-ico">📝</span> Assignments</button>
+    <button class="nav-item" data-view="ranks"><span class="nav-ico">🥇</span> Rankings</button>
+
+    <div class="side-user">
+      <span class="ava" id="avatar">A</span>
+      <div><b id="userName">Student</b><small>Student plan · Free</small></div>
+      <button style="margin-left:auto;color:#7b879c" title="Sign out" id="logoutBtn">⎋</button>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="dash-main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn">☰</button>
+      <h1 id="viewTitle">Dashboard</h1>
+      <div class="top-search">🔍 Search…</div>
+      <a href="index.html" class="btn btn-soft btn-sm">← Site</a>
+    </header>
+
+    <main class="dash-body" id="body">
+
+      <!-- ===== HOME ===== -->
+      <section data-view="home">
+        <div class="hello-card">
+          <div class="date" id="todayDate">—</div>
+          <h2 id="helloName">Good morning, Student</h2>
+          <button class="btn btn-white" id="startTasks">▶ Start today's tasks</button>
+          <div class="waiting">4 tasks waiting</div>
+        </div>
+
+        <div class="kpi-grid" style="margin-top:18px">
+          <div class="kpi"><b>Assignments done</b><strong>12</strong><small>▲ 3 this week</small></div>
+          <div class="kpi"><b>Average score</b><strong>84%</strong><small>▲ 6% vs last month</small></div>
+          <div class="kpi blue"><b>Day streak</b><strong>7</strong><small>Keep it going!</small></div>
+          <div class="kpi"><b>Tests taken</b><strong>17</strong><small>2 this week</small></div>
+        </div>
+
+        <div class="grid-2" style="margin-top:18px">
+          <div class="card">
+            <div class="row-between"><div><h3>Question of the day</h3><div class="sub">7-day streak bonus</div></div><span class="badge prog">Daily</span></div>
+            <p style="margin-top:14px;font-size:14.5px;color:#334155" id="qotdPrompt">Loading…</p>
+            <div class="choices" id="qotdChoices" style="margin-top:14px"></div>
+            <div class="q-why" id="qotdWhy"></div>
+          </div>
+
+          <div class="card">
+            <div class="row-between"><div><h3>Recent scores</h3><div class="sub">Last 6 practice tests</div></div></div>
+            <div class="bars" style="height:150px;margin-top:14px" id="homeBars"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <div class="row-between"><div><h3>Active assignments</h3><div class="sub">From Tom Teacher · SAT Foundations</div></div>
+            <button class="btn btn-soft btn-sm" data-goto="assignments">View all</button></div>
+          <div class="table-wrap" style="margin-top:12px">
+            <table class="tbl">
+              <thead><tr><th>Task</th><th>Due</th><th>Status</th><th></th></tr></thead>
+              <tbody id="homeAssignments"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PRACTICE ===== -->
+      <section data-view="practice" class="hidden">
+        <div class="row-between">
+          <div><h3 style="font-size:20px">Practice</h3><p style="font-size:14px;color:#7b879c">Pick a test to start — auto-graded instantly.</p></div>
+          <div class="chips" id="testChips">
+            <button class="chip on" data-f="all">All</button>
+            <button class="chip" data-f="Full-length">Full-length</button>
+            <button class="chip" data-f="Diagnostic">Diagnostic</button>
+            <button class="chip" data-f="Drill">Drills</button>
+          </div>
+        </div>
+        <div class="grid-3" id="testGrid" style="margin-top:16px"></div>
+      </section>
+
+      <!-- ===== TEST RUNNER ===== -->
+      <section data-view="test" class="hidden">
+        <div class="test-head">
+          <div>
+            <div class="t-title" id="testTitle">Practice Test</div>
+            <div class="t-mod" id="testModule">Module 1 of 1 · Question 1 of 10</div>
+          </div>
+          <div class="timer" id="timer">15:00</div>
+        </div>
+        <div class="test-shell" style="margin-top:16px">
+          <div>
+            <div class="q-card">
+              <span class="q-domain" id="qDomain">Algebra</span>
+              <div class="q-passage hidden" id="qPassage"></div>
+              <div class="q-text" id="qPrompt"></div>
+              <div class="choices" id="qChoices"></div>
+              <div class="q-why" id="qWhy"></div>
+            </div>
+            <div class="test-nav">
+              <button class="btn btn-outline btn-sm" id="prevQ">← Previous</button>
+              <div style="display:flex;gap:10px">
+                <button class="btn btn-soft btn-sm" id="flagQ">⚑ Flag</button>
+                <button class="btn btn-dark btn-sm" id="nextQ">Next →</button>
+              </div>
+            </div>
+          </div>
+          <div class="palette">
+            <h4>Questions</h4>
+            <div class="pal-grid" id="palGrid"></div>
+            <div class="pal-legend"><span><i class="b"></i> answered</span><span><i></i> not answered</span></div>
+            <button class="btn btn-blue btn-block btn-sm" id="submitTest" style="margin-top:16px">Submit test</button>
+            <button class="btn btn-outline btn-block btn-sm" id="exitTest" style="margin-top:8px">Exit</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== RESULTS ===== -->
+      <section data-view="results" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Score history</h3><div class="sub">Total SAT scale (400–1600)</div>
+            <div class="bars" id="resBars" style="margin-top:16px"></div>
+          </div>
+          <div class="card">
+            <h3>Skill breakdown</h3><div class="sub">Accuracy by domain</div>
+            <div style="display:flex;flex-direction:column;gap:14px;margin-top:16px" id="resDomains"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:18px">
+          <div class="row-between"><div><h3>Test history</h3><div class="sub">All submitted tests are stored automatically</div></div></div>
+          <div class="table-wrap" style="margin-top:12px">
+            <table class="tbl">
+              <thead><tr><th>Date</th><th>Test</th><th>Score</th><th>Accuracy</th></tr></thead>
+              <tbody id="resHistory"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== QUESTION BANK ===== -->
+      <section data-view="bank" class="hidden">
+        <div class="row-between">
+          <div><h3 style="font-size:20px">Question Bank</h3><p style="font-size:14px;color:#7b879c">Answer instantly graded questions.</p></div>
+          <div class="chips" id="bankChips">
+            <button class="chip on" data-f="all">All</button>
+            <button class="chip" data-f="Math">Math</button>
+            <button class="chip" data-f="Reading">Reading</button>
+            <button class="chip" data-f="Writing">Writing</button>
+          </div>
+        </div>
+        <div id="bankList" style="display:flex;flex-direction:column;gap:16px;margin-top:16px"></div>
+      </section>
+
+      <!-- ===== CONTESTS ===== -->
+      <section data-view="contests" class="hidden">
+        <div><h3 style="font-size:20px">Contests &amp; Challenges</h3><p style="font-size:14px;color:#7b879c">Compete with other students and win prizes.</p></div>
+        <div class="grid-3" style="margin-top:16px">
+          <div class="contest">
+            <span class="c-tag">Free contest</span>
+            <h4>Weekly Math Sprint</h4>
+            <div class="c-prize">$50</div>
+            <div class="sub">Top 10 scorers split the prize pool.</div>
+            <div class="countdown" data-end="7">
+              <div><b>02</b><span>days</span></div><div><b>11</b><span>hrs</span></div><div><b>45</b><span>min</span></div>
+            </div>
+            <button class="btn btn-dark btn-block btn-sm" data-join>Join contest</button>
+          </div>
+          <div class="contest">
+            <span class="c-tag">Standard</span>
+            <h4>Reading Challenge</h4>
+            <div class="c-prize">$120</div>
+            <div class="sub">45 questions, 40 minutes, one shot.</div>
+            <div class="countdown" data-end="3">
+              <div><b>05</b><span>days</span></div><div><b>03</b><span>hrs</span></div><div><b>20</b><span>min</span></div>
+            </div>
+            <button class="btn btn-dark btn-block btn-sm" data-join>Join contest</button>
+          </div>
+          <div class="contest elite">
+            <span class="c-tag">Elite</span>
+            <h4>Grand Mock Tournament</h4>
+            <div class="c-prize">$500</div>
+            <div class="sub">Full-length test · Elite plan required.</div>
+            <div class="countdown" data-end="12">
+              <div><b>12</b><span>days</span></div><div><b>18</b><span>hrs</span></div><div><b>05</b><span>min</span></div>
+            </div>
+            <button class="btn btn-outline btn-block btn-sm" data-join>Upgrade to join</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VOCABULARY ===== -->
+      <section data-view="vocab" class="hidden">
+        <div class="row-between">
+          <div><h3 style="font-size:20px">Vocabulary</h3><p style="font-size:14px;color:#7b879c">Tap a card to flip it. 5 new words / day on Free.</p></div>
+          <button class="btn btn-soft btn-sm" id="shuffleVocab">↻ Shuffle</button>
+        </div>
+        <div class="vocab-grid" id="vocabGrid" style="margin-top:16px"></div>
+      </section>
+
+      <!-- ===== ASSIGNMENTS ===== -->
+      <section data-view="assignments" class="hidden">
+        <div><h3 style="font-size:20px">Assignments</h3><p style="font-size:14px;color:#7b879c">Tasks assigned by your teacher.</p></div>
+        <div class="card" style="margin-top:16px">
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead><tr><th>Task</th><th>Teacher</th><th>Due</th><th>Questions</th><th>Status</th><th></th></tr></thead>
+              <tbody id="assignTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== RANKINGS ===== -->
+      <section data-view="ranks" class="hidden">
+        <div><h3 style="font-size:20px">Rankings</h3><p style="font-size:14px;color:#7b879c">SAT Foundations class leaderboard.</p></div>
+        <div class="card" style="margin-top:16px">
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead><tr><th>#</th><th>Student</th><th>Best score</th><th>Tests done</th></tr></thead>
+              <tbody id="rankTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/student.js"></script>
+</body>
+</html>
