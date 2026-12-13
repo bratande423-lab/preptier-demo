@@ -46,6 +46,9 @@ h1,h2,h3,h4{color:var(--ink);line-height:1.2;font-weight:600;letter-spacing:-.02
 .btn-outline{border:1.5px solid var(--ink);color:var(--ink);background:rgba(255,255,255,.6)}
 .tg-link{border-color:#2AABEE;color:#1c7ed6}
 .tg-link:hover{background:#2AABEE!important;color:#fff!important;border-color:#2AABEE!important}
+.contact-grid .feat h3{font-size:19px}
+.contact-grid .feat h3 a{color:var(--ink);text-decoration:none;border-bottom:2px solid rgba(11,18,32,.15);transition:.2s}
+.contact-grid .feat h3 a:hover{color:#1c7ed6;border-color:#2AABEE}
 .btn-outline:hover{background:var(--ink);color:#fff;transform:translateY(-2px)}
 .btn-blue{background:var(--blue);color:#fff}
 .btn-blue:hover{background:var(--blue-d);transform:translateY(-2px);box-shadow:0 12px 24px rgba(37,99,235,.3)}
