@@ -1,18 +1,18 @@
-/* PrepTier demo — shared demo data + helpers */
+/* PAIDEIA demo вЂ” shared demo data + helpers */
 
 const PT_DATA = {
   tests: [
     { id: 't1', title: 'Full Practice Test #1', modules: 4, questions: 44, time: '71 min', best: 1340, tag: 'Full-length' },
     { id: 't2', title: 'Full Practice Test #2', modules: 4, questions: 44, time: '71 min', best: null, tag: 'Full-length' },
     { id: 'd1', title: 'Diagnostic Exam', modules: 2, questions: 22, time: '45 min', best: 1180, tag: 'Diagnostic' },
-    { id: 'm1', title: 'Math Drill — Algebra', modules: 1, questions: 10, time: '15 min', best: 88, tag: 'Drill' },
-    { id: 'r1', title: 'Reading Drill — Information & Ideas', modules: 1, questions: 10, time: '14 min', best: 76, tag: 'Drill' }
+    { id: 'm1', title: 'Math Drill вЂ” Algebra', modules: 1, questions: 10, time: '15 min', best: 88, tag: 'Drill' },
+    { id: 'r1', title: 'Reading Drill вЂ” Information & Ideas', modules: 1, questions: 10, time: '14 min', best: 76, tag: 'Drill' }
   ],
   assignments: [
-    { id: 'a1', title: 'Module 3 — Advanced Math', due: 'Feb 18', qs: 12, status: 'prog', teacher: 'Tom Teacher', progress: 45 },
+    { id: 'a1', title: 'Module 3 вЂ” Advanced Math', due: 'Feb 18', qs: 12, status: 'prog', teacher: 'Tom Teacher', progress: 45 },
     { id: 'a2', title: 'Vocabulary Set 7', due: 'Feb 19', qs: 20, status: 'pend', teacher: 'Tom Teacher', progress: 0 },
     { id: 'a3', title: 'Full Practice Test #1', due: 'Feb 22', qs: 44, status: 'pend', teacher: 'Tom Teacher', progress: 0 },
-    { id: 'a4', title: 'Reading Drill — Command of Evidence', due: 'Feb 14', qs: 10, status: 'done', teacher: 'Tom Teacher', progress: 100 }
+    { id: 'a4', title: 'Reading Drill вЂ” Command of Evidence', due: 'Feb 14', qs: 10, status: 'done', teacher: 'Tom Teacher', progress: 100 }
   ],
   // question bank used by both student practice & test runner
   bank: [
@@ -24,27 +24,27 @@ const PT_DATA = {
     },
     {
       id: 'q2', domain: 'Algebra', section: 'Math',
-      prompt: 'If 2x − 4 = 10, what is the value of x?',
+      prompt: 'If 2x в€’ 4 = 10, what is the value of x?',
       choices: ['3', '5', '7', '12'], answer: 2,
-      why: '2x − 4 = 10 → 2x = 14 → x = 7.'
+      why: '2x в€’ 4 = 10 в†’ 2x = 14 в†’ x = 7.'
     },
     {
       id: 'q3', domain: 'Advanced Math', section: 'Math',
-      prompt: 'What is the value of x² − 6x + 9 when x = 4?',
+      prompt: 'What is the value of xВІ в€’ 6x + 9 when x = 4?',
       choices: ['1', '7', '13', '25'], answer: 0,
-      why: '4² − 6(4) + 9 = 16 − 24 + 9 = 1.'
+      why: '4ВІ в€’ 6(4) + 9 = 16 в€’ 24 + 9 = 1.'
     },
     {
       id: 'q4', domain: 'Geometry', section: 'Math',
       prompt: 'A right triangle has legs of length 6 and 8. What is the length of the hypotenuse?',
       choices: ['10', '12', '14', '48'], answer: 0,
-      why: 'By the Pythagorean theorem: √(6² + 8²) = √(36 + 64) = √100 = 10.'
+      why: 'By the Pythagorean theorem: в€љ(6ВІ + 8ВІ) = в€љ(36 + 64) = в€љ100 = 10.'
     },
     {
       id: 'q5', domain: 'Problem Solving', section: 'Math',
       prompt: 'A shirt costs $40 after a 20% discount. What was the original price?',
       choices: ['$48', '$50', '$60', '$80'], answer: 1,
-      why: '80% of the original = $40, so original = 40 ÷ 0.8 = $50.'
+      why: '80% of the original = $40, so original = 40 Г· 0.8 = $50.'
     },
     {
       id: 'q6', domain: 'Information & Ideas', section: 'Reading',
@@ -56,7 +56,7 @@ const PT_DATA = {
         'Birds in parks cannot find mates.',
         'Researchers want to study birds in other countries.'
       ], answer: 1,
-      why: 'The passage links higher pitch in roadside birds to the need to be heard over traffic — choice B captures that cause and effect.'
+      why: 'The passage links higher pitch in roadside birds to the need to be heard over traffic вЂ” choice B captures that cause and effect.'
     },
     {
       id: 'q7', domain: 'Command of Evidence', section: 'Reading',
@@ -89,23 +89,23 @@ const PT_DATA = {
     },
     {
       id: 'q10', domain: 'Craft & Structure', section: 'Reading',
-      passage: 'The engineer described her prototype as "promising but temperamental" — a machine that worked beautifully in the lab and refused to start on cold mornings.',
-      prompt: 'As used in the passage, "temperamental" most nearly means…',
+      passage: 'The engineer described her prototype as "promising but temperamental" вЂ” a machine that worked beautifully in the lab and refused to start on cold mornings.',
+      prompt: 'As used in the passage, "temperamental" most nearly meansвЂ¦',
       choices: ['unreliable', 'expensive', 'famous', 'simple'], answer: 0,
-      why: 'The contrast — perfect in the lab, dead on cold mornings — points to unpredictability, i.e., unreliable.'
+      why: 'The contrast вЂ” perfect in the lab, dead on cold mornings вЂ” points to unpredictability, i.e., unreliable.'
     }
   ],
   vocab: [
-    { w: 'ubiquitous', p: '/juːˈbɪkwɪtəs/', m: 'present or found everywhere' },
-    { w: 'pragmatic', p: '/præɡˈmætɪk/', m: 'dealing with things sensibly and realistically' },
-    { w: 'ephemeral', p: '/ɪˈfemərəl/', m: 'lasting for a very short time' },
-    { w: 'meticulous', p: '/məˈtɪkjələs/', m: 'showing great attention to detail' },
-    { w: 'ambivalent', p: '/æmˈbɪvələnt/', m: 'having mixed feelings about something' },
-    { w: 'candid', p: '/ˈkændɪd/', m: 'truthful and straightforward' },
-    { w: 'resilient', p: '/rɪˈzɪliənt/', m: 'able to recover quickly from difficulty' },
-    { w: 'scrutinize', p: '/ˈskruːtənaɪz/', m: 'to examine something very carefully' },
-    { w: 'conciliatory', p: '/kənˈsɪliətɔːri/', m: 'intended to end a disagreement' },
-    { w: 'obsolete', p: '/ˈɒbsəliːt/', m: 'no longer produced or used' }
+    { w: 'ubiquitous', p: '/juЛђЛ€bЙЄkwЙЄtЙ™s/', m: 'present or found everywhere' },
+    { w: 'pragmatic', p: '/prГ¦ЙЎЛ€mГ¦tЙЄk/', m: 'dealing with things sensibly and realistically' },
+    { w: 'ephemeral', p: '/ЙЄЛ€femЙ™rЙ™l/', m: 'lasting for a very short time' },
+    { w: 'meticulous', p: '/mЙ™Л€tЙЄkjЙ™lЙ™s/', m: 'showing great attention to detail' },
+    { w: 'ambivalent', p: '/Г¦mЛ€bЙЄvЙ™lЙ™nt/', m: 'having mixed feelings about something' },
+    { w: 'candid', p: '/Л€kГ¦ndЙЄd/', m: 'truthful and straightforward' },
+    { w: 'resilient', p: '/rЙЄЛ€zЙЄliЙ™nt/', m: 'able to recover quickly from difficulty' },
+    { w: 'scrutinize', p: '/Л€skruЛђtЙ™naЙЄz/', m: 'to examine something very carefully' },
+    { w: 'conciliatory', p: '/kЙ™nЛ€sЙЄliЙ™tЙ”Лђri/', m: 'intended to end a disagreement' },
+    { w: 'obsolete', p: '/Л€Й’bsЙ™liЛђt/', m: 'no longer produced or used' }
   ],
   leaderboard: [
     { rank: 1, name: 'Zilola A.', score: 1510, done: 24 },

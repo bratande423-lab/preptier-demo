@@ -1,4 +1,4 @@
-/* PrepTier demo — auth (localStorage based, demo only) */
+/* PAIDEIA demo вЂ” auth (localStorage based, demo only) */
 
 const tabSignin = document.getElementById('tabSignin');
 const tabSignup = document.getElementById('tabSignup');
@@ -75,4 +75,4 @@ signupForm.addEventListener('submit', e => {
   location.href = role === 'teacher' ? 'teacher.html' : 'student.html';
 });
 
-// already logged in? keep it simple — no auto redirect
+// already logged in? keep it simple вЂ” no auto redirect

@@ -1,4 +1,4 @@
-/* PrepTier demo — teacher dashboard */
+/* PAIDEIA demo вЂ” teacher dashboard */
 
 const session = requireSession('teacher');
 
@@ -19,10 +19,10 @@ const STUDENTS = [
 ];
 
 const ASSIGNMENTS = [
-  { title: 'Module 3 — Advanced Math', cls: 'SAT Foundations', due: 'Feb 18', done: '13/18', st: 'prog' },
+  { title: 'Module 3 вЂ” Advanced Math', cls: 'SAT Foundations', due: 'Feb 18', done: '13/18', st: 'prog' },
   { title: 'Vocabulary Set 7', cls: 'SAT Foundations', due: 'Feb 19', done: '9/18', st: 'prog' },
   { title: 'Full Practice Test #1', cls: 'Math Intensive', due: 'Feb 22', done: '4/22', st: 'pend' },
-  { title: 'Reading Drill — Command of Evidence', cls: 'Weekend Batch A', due: 'Feb 14', done: '14/14', st: 'done' },
+  { title: 'Reading Drill вЂ” Command of Evidence', cls: 'Weekend Batch A', due: 'Feb 14', done: '14/14', st: 'done' },
   { title: 'Diagnostic Exam', cls: 'SAT Foundations', due: 'Feb 10', done: '16/18', st: 'late' }
 ];
 
@@ -70,7 +70,7 @@ function initTeacher() {
   document.getElementById('qaAssign').onclick = openAssign;
   document.getElementById('assignBtn').onclick = openAssign;
   document.getElementById('newTestBtn').onclick = openNewTest;
-  document.getElementById('upgradeBtn').onclick = () => toast('Demo only — no real billing.', 'err');
+  document.getElementById('upgradeBtn').onclick = () => toast('Demo only вЂ” no real billing.', 'err');
   document.getElementById('useSelBtn').onclick = () => {
     const n = document.querySelectorAll('#bankList input:checked').length;
     n ? openAssign(n) : toast('Select questions first.', 'err');
@@ -82,7 +82,7 @@ function renderHome() {
   document.getElementById('homeClasses').innerHTML = CLASSES.map((c, i) => `
     <div class="list-row">
       <span class="lr-ico" style="background:${i === 0 ? '#eff6ff' : i === 1 ? '#e8f7ee' : '#fff7e6'};color:${i === 0 ? '#2563eb' : i === 1 ? '#16a34a' : '#d97706'}">${i + 1}</span>
-      <div><b>${c.name}</b><small>${c.students} students · ${c.tag.toLowerCase()}</small></div>
+      <div><b>${c.name}</b><small>${c.students} students В· ${c.tag.toLowerCase()}</small></div>
       <span class="lr-end"><span class="badge done">Active</span></span>
     </div>`).join('');
 
@@ -98,9 +98,9 @@ function renderClassroom() {
     <div class="feat" style="opacity:1;transform:none">
       <div class="mock-thumb" style="width:100%;height:90px;font-size:26px;background:linear-gradient(135deg,${i === 1 ? '#16a34a,#4ade80' : i === 2 ? '#f97316,#fdba74' : '#2563eb,#60a5fa'})">${c.students}</div>
       <h3 style="margin-top:14px;font-size:17px">${c.name}</h3>
-      <p style="font-size:13.5px">${c.students} students · ${c.tag}</p>
+      <p style="font-size:13.5px">${c.students} students В· ${c.tag}</p>
       <div style="display:flex;gap:8px;margin-top:14px">
-        <button class="btn btn-dark btn-sm" style="flex:1" onclick="toast('Opening ${c.name}…')">Open</button>
+        <button class="btn btn-dark btn-sm" style="flex:1" onclick="toast('Opening ${c.name}вЂ¦')">Open</button>
         <button class="btn btn-outline btn-sm" onclick="toast('Class code copied!', 'ok')">Code</button>
       </div>
     </div>`).join('');
@@ -108,7 +108,7 @@ function renderClassroom() {
   document.getElementById('studentTable').innerHTML = STUDENTS.map(s => `
     <tr><td><b>${s.name}</b></td><td>${s.email}</td>
     <td style="min-width:150px"><div class="prog-line"><div class="prog-track"><i style="width:${s.prog}%"></i></div></div></td>
-    <td>${s.score ?? '—'}</td>
+    <td>${s.score ?? 'вЂ”'}</td>
     <td>${statusBadge(s.st)}</td></tr>`).join('');
 }
 
@@ -135,7 +135,7 @@ function renderTests() {
     <div class="feat" style="opacity:1;transform:none;display:flex;flex-direction:column;gap:10px">
       <span class="badge prog" style="align-self:flex-start">${t.tag}</span>
       <h3 style="font-size:16.5px">${t.title}</h3>
-      <p style="font-size:13.5px">${t.modules} module(s) · ${t.questions} questions · ${t.time}</p>
+      <p style="font-size:13.5px">${t.modules} module(s) В· ${t.questions} questions В· ${t.time}</p>
       <div style="display:flex;gap:8px;margin-top:auto">
         <button class="btn btn-dark btn-sm" style="flex:1" onclick="openAssign()">Assign</button>
         <button class="btn btn-outline btn-sm" onclick="toast('Editor opened (demo)')">Edit</button>
@@ -150,7 +150,7 @@ function renderBank() {
       <div style="display:flex;gap:12px;align-items:flex-start">
         <input type="checkbox" style="width:20px;height:20px;margin-top:4px;accent-color:#2563eb;flex:none">
         <div style="flex:1">
-          <span class="q-domain">${q.section} · ${q.domain}</span>
+          <span class="q-domain">${q.section} В· ${q.domain}</span>
           <div style="font-size:14.5px;color:#0b1220;font-weight:500;margin-top:8px">${q.prompt}</div>
         </div>
       </div>

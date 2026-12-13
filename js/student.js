@@ -1,4 +1,4 @@
-/* PrepTier demo — student dashboard */
+/* PAIDEIA demo вЂ” student dashboard */
 
 const session = requireSession('student');
 let testFilter = 'all';
@@ -53,7 +53,7 @@ function init() {
   document.querySelectorAll('[data-join]').forEach(b =>
     b.addEventListener('click', () => {
       if (b.textContent.includes('Upgrade')) toast('Elite plan required for this contest.', 'err');
-      else { b.textContent = '✓ Joined'; b.disabled = true; b.classList.add('btn-soft'); toast('You joined the contest!', 'ok'); }
+      else { b.textContent = 'вњ“ Joined'; b.disabled = true; b.classList.add('btn-soft'); toast('You joined the contest!', 'ok'); }
     }));
 }
 
@@ -66,7 +66,7 @@ function greeting() {
 function renderHome() {
   // date-free QOTD (first bank question)
   const q = PT_DATA.bank[5];
-  document.getElementById('qotdPrompt').textContent = q.passage + ' — ' + q.prompt;
+  document.getElementById('qotdPrompt').textContent = q.passage + ' вЂ” ' + q.prompt;
   const wrap = document.getElementById('qotdChoices');
   wrap.innerHTML = '';
   q.choices.forEach((c, i) => {
@@ -81,7 +81,7 @@ function renderHome() {
         else if (j === i) el.classList.add('wrong');
       });
       const why = document.getElementById('qotdWhy');
-      why.textContent = (i === q.answer ? '✅ Correct! ' : '❌ Not quite. ') + q.why;
+      why.textContent = (i === q.answer ? 'вњ… Correct! ' : 'вќЊ Not quite. ') + q.why;
       why.classList.add('show');
       why.classList.toggle('bad', i !== q.answer);
     };
@@ -106,7 +106,7 @@ function statusBadge(s) {
 }
 function startAssignment(id) {
   const a = PT_DATA.assignments.find(x => x.id === id);
-  toast(`Opening "${a.title}"…`);
+  toast(`Opening "${a.title}"вЂ¦`);
   startTest({ title: a.title, qs: Math.min(6, PT_DATA.bank.length), minutes: 8 });
 }
 
@@ -118,8 +118,8 @@ function renderPractice() {
     <div class="feat" style="opacity:1;transform:none;display:flex;flex-direction:column;gap:12px">
       <span class="badge prog" style="align-self:flex-start">${t.tag}</span>
       <h3 style="font-size:17px">${t.title}</h3>
-      <div style="font-size:13.5px;color:#7b879c">${t.modules} module(s) · ${t.questions} questions · ${t.time}</div>
-      <div style="font-size:13.5px;color:#0b1220;font-weight:600">Best: ${t.best ?? '—'}</div>
+      <div style="font-size:13.5px;color:#7b879c">${t.modules} module(s) В· ${t.questions} questions В· ${t.time}</div>
+      <div style="font-size:13.5px;color:#0b1220;font-weight:600">Best: ${t.best ?? 'вЂ”'}</div>
       <button class="btn btn-dark btn-block btn-sm" style="margin-top:auto" data-test="${t.id}">Start test</button>
     </div>`).join('');
   grid.querySelectorAll('[data-test]').forEach(b =>
@@ -170,8 +170,8 @@ function stopTimer() { if (T && T._iv) clearInterval(T._iv); }
 function renderQ() {
   const q = T.qs[T.idx];
   document.getElementById('testModule').textContent =
-    `Module 1 of 1 · Question ${T.idx + 1} of ${T.qs.length}`;
-  document.getElementById('qDomain').textContent = `${q.section} · ${q.domain}`;
+    `Module 1 of 1 В· Question ${T.idx + 1} of ${T.qs.length}`;
+  document.getElementById('qDomain').textContent = `${q.section} В· ${q.domain}`;
   const p = document.getElementById('qPassage');
   p.classList.toggle('hidden', !q.passage);
   p.textContent = q.passage || '';
@@ -193,10 +193,10 @@ function renderQ() {
   });
   document.getElementById('qWhy').classList.remove('show');
   document.getElementById('flagQ').textContent =
-    (T.flags.has(T.idx) ? '⚑ Flagged' : '⚑ Flag');
+    (T.flags.has(T.idx) ? 'вљ‘ Flagged' : 'вљ‘ Flag');
   document.getElementById('prevQ').disabled = T.idx === 0;
   document.getElementById('nextQ').textContent =
-    T.idx === T.qs.length - 1 ? 'Finish' : 'Next →';
+    T.idx === T.qs.length - 1 ? 'Finish' : 'Next в†’';
   renderPalette();
 }
 
@@ -241,7 +241,7 @@ function showScoreScreen(state, qs, answers) {
     <div class="card" style="text-align:center;padding:36px">
       <div class="score-ring" style="--p:${state.acc}"><div><b>${state.score}</b><span>${state.correct}/${state.total} correct</span></div></div>
       <h3 style="font-size:22px;margin-top:20px">${state.title}</h3>
-      <p class="sub">Submitted ${state.date} · Accuracy ${state.acc}%</p>
+      <p class="sub">Submitted ${state.date} В· Accuracy ${state.acc}%</p>
       <div style="display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap">
         <button class="btn btn-dark" id="againBtn">Take another test</button>
         <button class="btn btn-outline" id="toResBtn">See results</button>
@@ -255,8 +255,8 @@ function showScoreScreen(state, qs, answers) {
         return `<div class="review-item ${ok ? 'ok' : 'no'}">
           <b>${i + 1}. ${q.prompt}</b>
           <p>${q.why}</p>
-          <div class="ans">Your answer: <span style="color:${ok ? '#16a34a' : '#dc2626'}">${answers[i] === null ? '—' : q.choices[answers[i]]}</span>
-          ${ok ? '' : ` · Correct: <span>${q.choices[q.answer]}</span>`}</div>
+          <div class="ans">Your answer: <span style="color:${ok ? '#16a34a' : '#dc2626'}">${answers[i] === null ? 'вЂ”' : q.choices[answers[i]]}</span>
+          ${ok ? '' : ` В· Correct: <span>${q.choices[q.answer]}</span>`}</div>
         </div>`;
       }).join('')}
     </div>`;
@@ -286,7 +286,7 @@ function renderResults() {
   const rows = stored.length ? stored : [
     { date: '01/12/2026', title: 'Full Practice Test #1', score: 1340, acc: 82 },
     { date: '01/05/2026', title: 'Diagnostic Exam', score: 1180, acc: 68 },
-    { date: '12/22/2025', title: 'Math Drill — Algebra', score: 88, acc: 88 }
+    { date: '12/22/2025', title: 'Math Drill вЂ” Algebra', score: 88, acc: 88 }
   ];
   document.getElementById('resHistory').innerHTML = rows.map(r => `
     <tr><td>${r.date}</td><td><b>${r.title}</b></td>
@@ -298,7 +298,7 @@ function renderBank() {
   const list = PT_DATA.bank.filter(q => bankFilter === 'all' || q.section === bankFilter);
   document.getElementById('bankList').innerHTML = list.map(q => `
     <div class="q-card" data-q="${q.id}">
-      <span class="q-domain">${q.section} · ${q.domain}</span>
+      <span class="q-domain">${q.section} В· ${q.domain}</span>
       ${q.passage ? `<div class="q-passage">${q.passage}</div>` : ''}
       <div class="q-text">${q.prompt}</div>
       <div class="choices">${q.choices.map((c, i) =>
@@ -318,7 +318,7 @@ function renderBank() {
           else if (j === i) el.classList.add('wrong');
         });
         const why = card.querySelector('.q-why');
-        why.textContent = (i === q.answer ? '✅ Correct! ' : '❌ ') + q.why;
+        why.textContent = (i === q.answer ? 'вњ… Correct! ' : 'вќЊ ') + q.why;
         why.classList.add('show');
         why.classList.toggle('bad', i !== q.answer);
       };

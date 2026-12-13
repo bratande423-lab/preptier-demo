@@ -1,4 +1,4 @@
-/* PrepTier demo — landing page interactions */
+/* PAIDEIA demo вЂ” landing page interactions */
 
 // mobile menu
 const burger = document.getElementById('burger');
