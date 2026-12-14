@@ -1,13 +1,27 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uz">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Student Dashboard — PAIDEIA Demo</title>
+<title>O'quvchi paneli — PAIDEIA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<style>
+.lang-switch{display:flex;gap:6px}
+.lang-switch button{border:1px solid rgba(11,18,32,.15);background:transparent;color:#0b1220;
+  padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer}
+.lang-switch button.on{background:#0b1220;color:#fff}
+.muted{color:#7b879c;font-size:13.5px}
+.test-card{border:1px solid #e6eaf2;border-radius:16px;padding:18px;background:#fff;
+  display:flex;flex-direction:column;gap:8px}
+.test-card h3{margin:0;font-size:16.5px}
+.q-num{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#eff6ff;
+  color:#2563eb;font-size:13px;font-weight:700;align-items:center;justify-content:center}
+.res-ok{color:#16a34a;font-weight:700}
+.res-bad{color:#dc2626;font-weight:700}
+</style>
 </head>
 <body class="dash">
 <div class="dash-shell">
@@ -18,20 +32,18 @@
       <img src="logo.png" alt="PAIDEIA" class="logo-mark">
       <span class="logo-text">PAIDEIA<small>SAT</small></span>
     </a>
-    <div class="side-label">Menu</div>
-    <button class="nav-item on" data-view="home"><span class="nav-ico">▦</span> Dashboard</button>
-    <button class="nav-item" data-view="practice"><span class="nav-ico">✎</span> Practice</button>
-    <button class="nav-item" data-view="results"><span class="nav-ico">📊</span> Results</button>
-    <button class="nav-item" data-view="bank"><span class="nav-ico">❓</span> Question Bank</button>
-    <button class="nav-item" data-view="contests"><span class="nav-ico">🏆</span> Contests</button>
-    <button class="nav-item" data-view="vocab"><span class="nav-ico">📚</span> Vocabulary</button>
-    <div class="side-label">Class</div>
-    <button class="nav-item" data-view="assignments"><span class="nav-ico">📝</span> Assignments</button>
-    <button class="nav-item" data-view="ranks"><span class="nav-ico">🥇</span> Rankings</button>
+    <div class="side-label" data-i18n="side.menu">Menyu</div>
+    <button class="nav-item on" data-view="home"><span class="nav-ico">▦</span> <span data-i18n="s.dashboard">Boshqaruv</span></button>
+    <button class="nav-item" data-view="tests"><span class="nav-ico">✎</span> <span data-i18n="s.tests">Mening testlarim</span></button>
+    <button class="nav-item" data-view="results"><span class="nav-ico">📊</span> <span data-i18n="s.results">Natijalarim</span></button>
+    <div class="side-label" data-i18n="side.account">Hisob</div>
+    <div class="lang-switch" style="padding:0 14px 10px">
+      <button data-lang-btn="uz">UZ</button><button data-lang-btn="en">EN</button>
+    </div>
 
     <div class="side-user">
-      <span class="ava" id="avatar">A</span>
-      <div><b id="userName">Student</b><small>Student plan · Free</small></div>
+      <span class="ava" id="avatar">S</span>
+      <div><b id="userName">Student</b><small>Student</small></div>
       <button style="margin-left:auto;color:#7b879c" title="Sign out" id="logoutBtn">⎋</button>
     </div>
   </aside>
@@ -40,8 +52,7 @@
   <div class="dash-main">
     <header class="topbar">
       <button class="menu-btn" id="menuBtn">☰</button>
-      <h1 id="viewTitle">Dashboard</h1>
-      <div class="top-search">🔍 Search…</div>
+      <h1 id="viewTitle">Boshqaruv</h1>
       <a href="index.html" class="btn btn-soft btn-sm">← Site</a>
     </header>
 
@@ -51,198 +62,85 @@
       <section data-view="home">
         <div class="hello-card">
           <div class="date" id="todayDate">—</div>
-          <h2 id="helloName">Good morning, Student</h2>
-          <button class="btn btn-white" id="startTasks">▶ Start today's tasks</button>
-          <div class="waiting">4 tasks waiting</div>
+          <h2 id="helloName">Salom!</h2>
+          <div class="waiting" id="waitingCount">…</div>
         </div>
 
         <div class="kpi-grid" style="margin-top:18px">
-          <div class="kpi"><b>Assignments done</b><strong>12</strong><small>▲ 3 this week</small></div>
-          <div class="kpi"><b>Average score</b><strong>84%</strong><small>▲ 6% vs last month</small></div>
-          <div class="kpi blue"><b>Day streak</b><strong>7</strong><small>Keep it going!</small></div>
-          <div class="kpi"><b>Tests taken</b><strong>17</strong><small>2 this week</small></div>
-        </div>
-
-        <div class="grid-2" style="margin-top:18px">
-          <div class="card">
-            <div class="row-between"><div><h3>Question of the day</h3><div class="sub">7-day streak bonus</div></div><span class="badge prog">Daily</span></div>
-            <p style="margin-top:14px;font-size:14.5px;color:#334155" id="qotdPrompt">Loading…</p>
-            <div class="choices" id="qotdChoices" style="margin-top:14px"></div>
-            <div class="q-why" id="qotdWhy"></div>
-          </div>
-
-          <div class="card">
-            <div class="row-between"><div><h3>Recent scores</h3><div class="sub">Last 6 practice tests</div></div></div>
-            <div class="bars" style="height:150px;margin-top:14px" id="homeBars"></div>
-          </div>
+          <div class="kpi"><b data-i18n="s.kpi.assigned">Biriktirilgan testlar</b><strong id="kpiAssigned">0</strong></div>
+          <div class="kpi"><b data-i18n="s.kpi.done">Bajarilgan</b><strong id="kpiDone">0</strong></div>
+          <div class="kpi blue"><b data-i18n="s.kpi.avg">O'rtacha ball</b><strong id="kpiAvg">—</strong></div>
+          <div class="kpi"><b data-i18n="s.kpi.best">Eng yaxshi</b><strong id="kpiBest">—</strong></div>
         </div>
 
         <div class="card" style="margin-top:18px">
-          <div class="row-between"><div><h3>Active assignments</h3><div class="sub">From Tom Teacher · SAT Foundations</div></div>
-            <button class="btn btn-soft btn-sm" data-goto="assignments">View all</button></div>
+          <div class="row-between">
+            <div><h3 data-i18n="s.tasks">Vazifalar</h3><div class="sub" data-i18n="s.tasks.sub">Ustozingiz biriktirgan testlar</div></div>
+            <button class="btn btn-soft btn-sm" data-goto="tests" data-i18n="s.viewall">Barchasi</button>
+          </div>
           <div class="table-wrap" style="margin-top:12px">
             <table class="tbl">
-              <thead><tr><th>Task</th><th>Due</th><th>Status</th><th></th></tr></thead>
-              <tbody id="homeAssignments"></tbody>
+              <thead><tr><th data-i18n="th.test">Test</th><th data-i18n="th.questions">Savollar</th><th data-i18n="th.status">Holat</th><th></th></tr></thead>
+              <tbody id="homeAssignments"><tr><td colspan="4" class="muted">…</td></tr></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- ===== PRACTICE ===== -->
-      <section data-view="practice" class="hidden">
+      <!-- ===== MY TESTS ===== -->
+      <section data-view="tests" class="hidden">
         <div class="row-between">
-          <div><h3 style="font-size:20px">Practice</h3><p style="font-size:14px;color:#7b879c">Pick a test to start — auto-graded instantly.</p></div>
-          <div class="chips" id="testChips">
-            <button class="chip on" data-f="all">All</button>
-            <button class="chip" data-f="Full-length">Full-length</button>
-            <button class="chip" data-f="Diagnostic">Diagnostic</button>
-            <button class="chip" data-f="Drill">Drills</button>
-          </div>
+          <div><h3 style="font-size:20px" data-i18n="s.tests">Mening testlarim</h3>
+            <p style="font-size:14px;color:#7b879c" data-i18n="s.tests.sub">Testni bosing — savollar avtomatik baholanadi.</p></div>
         </div>
-        <div class="grid-3" id="testGrid" style="margin-top:16px"></div>
+        <div class="grid-3" id="testGrid" style="margin-top:16px"><div class="muted">…</div></div>
       </section>
 
       <!-- ===== TEST RUNNER ===== -->
       <section data-view="test" class="hidden">
         <div class="test-head">
           <div>
-            <div class="t-title" id="testTitle">Practice Test</div>
-            <div class="t-mod" id="testModule">Module 1 of 1 · Question 1 of 10</div>
+            <div class="t-title" id="testTitle">Test</div>
+            <div class="t-mod" id="testModule">—</div>
           </div>
-          <div class="timer" id="timer">15:00</div>
+          <div class="timer" id="timer">—</div>
         </div>
         <div class="test-shell" style="margin-top:16px">
           <div>
             <div class="q-card">
-              <span class="q-domain" id="qDomain">Algebra</span>
-              <div class="q-passage hidden" id="qPassage"></div>
-              <div class="q-text" id="qPrompt"></div>
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                <span class="q-num" id="qNum">1</span>
+                <span class="muted" id="qProgress"></span>
+              </div>
+              <div class="q-text" id="qPrompt">…</div>
               <div class="choices" id="qChoices"></div>
-              <div class="q-why" id="qWhy"></div>
             </div>
             <div class="test-nav">
-              <button class="btn btn-outline btn-sm" id="prevQ">← Previous</button>
+              <button class="btn btn-outline btn-sm" id="prevQ">← <span data-i18n="s.prev">Oldingi</span></button>
               <div style="display:flex;gap:10px">
-                <button class="btn btn-soft btn-sm" id="flagQ">⚑ Flag</button>
-                <button class="btn btn-dark btn-sm" id="nextQ">Next →</button>
+                <button class="btn btn-dark btn-sm" id="nextQ"><span data-i18n="s.next">Keyingi</span> →</button>
               </div>
             </div>
           </div>
           <div class="palette">
-            <h4>Questions</h4>
+            <h4 data-i18n="s.questions">Savollar</h4>
             <div class="pal-grid" id="palGrid"></div>
-            <div class="pal-legend"><span><i class="b"></i> answered</span><span><i></i> not answered</span></div>
-            <button class="btn btn-blue btn-block btn-sm" id="submitTest" style="margin-top:16px">Submit test</button>
-            <button class="btn btn-outline btn-block btn-sm" id="exitTest" style="margin-top:8px">Exit</button>
+            <div class="pal-legend"><span><i class="b"></i> <span data-i18n="s.answered">javob berilgan</span></span><span><i></i> <span data-i18n="s.unanswered">javob berilmagan</span></span></div>
+            <button class="btn btn-blue btn-block btn-sm" id="submitTest" style="margin-top:16px" data-i18n="s.submit">Yakunlash</button>
+            <button class="btn btn-outline btn-block btn-sm" id="exitTest" style="margin-top:8px" data-i18n="s.exit">Chiqish</button>
           </div>
         </div>
       </section>
 
       <!-- ===== RESULTS ===== -->
       <section data-view="results" class="hidden">
-        <div class="grid-2">
-          <div class="card">
-            <h3>Score history</h3><div class="sub">Total SAT scale (400–1600)</div>
-            <div class="bars" id="resBars" style="margin-top:16px"></div>
-          </div>
-          <div class="card">
-            <h3>Skill breakdown</h3><div class="sub">Accuracy by domain</div>
-            <div style="display:flex;flex-direction:column;gap:14px;margin-top:16px" id="resDomains"></div>
-          </div>
-        </div>
-        <div class="card" style="margin-top:18px">
-          <div class="row-between"><div><h3>Test history</h3><div class="sub">All submitted tests are stored automatically</div></div></div>
+        <div class="card">
+          <div class="row-between"><div><h3 data-i18n="s.history">Test tarixi</h3>
+            <div class="sub" data-i18n="s.history.sub">Barcha yakunlangan testlar avtomatik saqlanadi</div></div></div>
           <div class="table-wrap" style="margin-top:12px">
             <table class="tbl">
-              <thead><tr><th>Date</th><th>Test</th><th>Score</th><th>Accuracy</th></tr></thead>
-              <tbody id="resHistory"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===== QUESTION BANK ===== -->
-      <section data-view="bank" class="hidden">
-        <div class="row-between">
-          <div><h3 style="font-size:20px">Question Bank</h3><p style="font-size:14px;color:#7b879c">Answer instantly graded questions.</p></div>
-          <div class="chips" id="bankChips">
-            <button class="chip on" data-f="all">All</button>
-            <button class="chip" data-f="Math">Math</button>
-            <button class="chip" data-f="Reading">Reading</button>
-            <button class="chip" data-f="Writing">Writing</button>
-          </div>
-        </div>
-        <div id="bankList" style="display:flex;flex-direction:column;gap:16px;margin-top:16px"></div>
-      </section>
-
-      <!-- ===== CONTESTS ===== -->
-      <section data-view="contests" class="hidden">
-        <div><h3 style="font-size:20px">Contests &amp; Challenges</h3><p style="font-size:14px;color:#7b879c">Compete with other students and win prizes.</p></div>
-        <div class="grid-3" style="margin-top:16px">
-          <div class="contest">
-            <span class="c-tag">Free contest</span>
-            <h4>Weekly Math Sprint</h4>
-            <div class="c-prize">$50</div>
-            <div class="sub">Top 10 scorers split the prize pool.</div>
-            <div class="countdown" data-end="7">
-              <div><b>02</b><span>days</span></div><div><b>11</b><span>hrs</span></div><div><b>45</b><span>min</span></div>
-            </div>
-            <button class="btn btn-dark btn-block btn-sm" data-join>Join contest</button>
-          </div>
-          <div class="contest">
-            <span class="c-tag">Standard</span>
-            <h4>Reading Challenge</h4>
-            <div class="c-prize">$120</div>
-            <div class="sub">45 questions, 40 minutes, one shot.</div>
-            <div class="countdown" data-end="3">
-              <div><b>05</b><span>days</span></div><div><b>03</b><span>hrs</span></div><div><b>20</b><span>min</span></div>
-            </div>
-            <button class="btn btn-dark btn-block btn-sm" data-join>Join contest</button>
-          </div>
-          <div class="contest elite">
-            <span class="c-tag">Elite</span>
-            <h4>Grand Mock Tournament</h4>
-            <div class="c-prize">$500</div>
-            <div class="sub">Full-length test · Elite plan required.</div>
-            <div class="countdown" data-end="12">
-              <div><b>12</b><span>days</span></div><div><b>18</b><span>hrs</span></div><div><b>05</b><span>min</span></div>
-            </div>
-            <button class="btn btn-outline btn-block btn-sm" data-join>Upgrade to join</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===== VOCABULARY ===== -->
-      <section data-view="vocab" class="hidden">
-        <div class="row-between">
-          <div><h3 style="font-size:20px">Vocabulary</h3><p style="font-size:14px;color:#7b879c">Tap a card to flip it. 5 new words / day on Free.</p></div>
-          <button class="btn btn-soft btn-sm" id="shuffleVocab">↻ Shuffle</button>
-        </div>
-        <div class="vocab-grid" id="vocabGrid" style="margin-top:16px"></div>
-      </section>
-
-      <!-- ===== ASSIGNMENTS ===== -->
-      <section data-view="assignments" class="hidden">
-        <div><h3 style="font-size:20px">Assignments</h3><p style="font-size:14px;color:#7b879c">Tasks assigned by your teacher.</p></div>
-        <div class="card" style="margin-top:16px">
-          <div class="table-wrap">
-            <table class="tbl">
-              <thead><tr><th>Task</th><th>Teacher</th><th>Due</th><th>Questions</th><th>Status</th><th></th></tr></thead>
-              <tbody id="assignTable"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===== RANKINGS ===== -->
-      <section data-view="ranks" class="hidden">
-        <div><h3 style="font-size:20px">Rankings</h3><p style="font-size:14px;color:#7b879c">SAT Foundations class leaderboard.</p></div>
-        <div class="card" style="margin-top:16px">
-          <div class="table-wrap">
-            <table class="tbl">
-              <thead><tr><th>#</th><th>Student</th><th>Best score</th><th>Tests done</th></tr></thead>
-              <tbody id="rankTable"></tbody>
+              <thead><tr><th data-i18n="th.test">Test</th><th data-i18n="th.score">Ball</th><th data-i18n="th.accuracy">Aniqlik</th><th data-i18n="th.date">Sana</th></tr></thead>
+              <tbody id="resHistory"><tr><td colspan="4" class="muted">…</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -252,7 +150,9 @@
   </div>
 </div>
 
-<script src="js/data.js"></script>
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/supabase-client.js"></script>
 <script src="js/student.js"></script>
 </body>
 </html>

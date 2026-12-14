@@ -43,15 +43,19 @@
       <span class="logo-text">PAIDEIA<small>SAT</small></span>
     </a>
     <nav class="main-nav" id="mainNav">
-      <a href="#whom">For whom</a>
-      <a href="#features">Features</a>
-      <a href="#pricing">Pricing Plans</a>
-      <a href="#faq">FAQ</a>
-      <a href="#contact">Contact</a>
+      <a href="#whom" data-i18n="nav.whom">Kimlar uchun</a>
+      <a href="#features" data-i18n="nav.features">Imkoniyatlar</a>
+      <a href="#pricing" data-i18n="nav.pricing">Narxlar</a>
+      <a href="#faq" data-i18n="nav.faq">Savollar</a>
+      <a href="#contact" data-i18n="nav.contact">Aloqa</a>
     </nav>
     <div class="header-actions">
-      <a href="https://t.me/paideia_sat" target="_blank" rel="noopener" class="btn btn-outline tg-link">✈ Telegram</a>
-      <a href="auth.html" class="btn btn-dark">Sign In</a>
+      <div class="lang-switch" style="display:flex;gap:5px;margin-right:4px">
+        <button data-lang-btn="uz" style="border:1px solid rgba(11,18,32,.15);background:transparent;color:#0b1220;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer">UZ</button>
+        <button data-lang-btn="en" style="border:1px solid rgba(11,18,32,.15);background:transparent;color:#0b1220;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer">EN</button>
+      </div>
+      <a href="https://t.me/paideia_sat" target="_blank" rel="noopener" class="btn btn-outline tg-link" data-i18n="btn.telegram">✈ Telegram</a>
+      <a href="auth.html" class="btn btn-dark" data-i18n="btn.signin">Kirish</a>
       <button class="burger" id="burger" aria-label="Menu"><i></i></button>
     </div>
   </div>
@@ -61,18 +65,18 @@
 <section class="hero-wrap hero">
   <div class="container hero-grid">
     <div>
-      <h1><span>Digital SAT</span><span>Learning Management</span></h1>
-      <p class="lead">A unified system for teachers that simplifies class management, student administration, and Digital SAT (DSAT) preparation.</p>
+      <h1><span data-i18n="hero.t1">Digital SAT</span><span data-i18n="hero.t2">o'quv tizimi</span></h1>
+      <p class="lead" data-i18n="hero.lead">Sinf boshqaruvi, o'quvchilar ro'yxati va Digital SAT (DSAT) tayyorgarligini soddalashtiruvchi yagona tizim.</p>
       <div class="hero-cta">
-        <a href="auth.html" class="btn btn-dark">Get Started ↗</a>
-        <a href="#whom" class="btn btn-outline">Learn More</a>
+        <a href="auth.html" class="btn btn-dark" data-i18n="hero.cta1">Boshlash ↗</a>
+        <a href="#whom" class="btn btn-outline" data-i18n="hero.cta2">Batafsil</a>
       </div>
     </div>
 
     <div class="hero-visual">
-      <div class="stat-chip c1"><b>100+</b>students already learning</div>
-      <div class="stat-chip c2"><b>1400</b>average SAT score</div>
-      <div class="stat-chip c3"><b>24/7</b>teacher support</div>
+      <div class="stat-chip c1"><b>100+</b><span data-i18n="stat.1">o'quvchi o'rganmoqda</span></div>
+      <div class="stat-chip c2"><b>1400</b><span data-i18n="stat.2">o'rtacha SAT balli</span></div>
+      <div class="stat-chip c3"><b>24/7</b><span data-i18n="stat.3">ustoz yordami</span></div>
 
       <!-- student dashboard mock -->
       <div class="mock">
@@ -127,7 +131,7 @@
 <section class="section whom" id="whom">
   <div class="container">
     <div class="section-head center">
-      <h2>For <span class="hl-blue">Teachers</span> and <span class="hl-orange">Students</span></h2>
+      <h2 data-i18n-html="whom.title"><span class="hl-blue">Ustozlar</span> va <span class="hl-orange">o'quvchilar</span> uchun</h2>
     </div>
 
     <div class="whom-block">
@@ -243,9 +247,9 @@
 <section class="section">
   <div class="container">
     <div class="section-head center">
-      <span class="eyebrow">Workflow</span>
-      <h2>How it works?</h2>
-      <p>Four simple steps from class setup to auto-graded results.</p>
+        <span class="eyebrow" data-i18n="how.eyebrow">Jarayon</span>
+      <h2 data-i18n="how.title">Qanday ishlaydi?</h2>
+      <p data-i18n="how.sub">Sinf ochishdan avtomatik baholangan natijagacha — to'rtta oddiy qadam.</p>
     </div>
     <div class="steps">
       <div class="step">
@@ -273,9 +277,9 @@
 <section class="section soft" id="features">
   <div class="container">
     <div class="section-head center">
-      <span class="eyebrow">Features</span>
-      <h2>What does PAIDEIA include?</h2>
-      <p>Full-length Digital SAT practice tests, a diagnostic exam, a question bank, and class tools for teachers to assign and track student progress.</p>
+      <span class="eyebrow" data-i18n="feat.eyebrow">Imkoniyatlar</span>
+      <h2 data-i18n="feat.title">PAIDEIA nima o'zida jamlangan?</h2>
+      <p data-i18n="feat.sub">To'liq uzunlikdagi Digital SAT mashq testlari, diagnostik imtihon, savollar bazasi va ustozlar uchun sinf vositalari.</p>
     </div>
     <div class="feat-grid">
       <div class="feat">
@@ -423,7 +427,7 @@
   <div class="container">
     <div class="section-head center">
       <span class="eyebrow">Pricing</span>
-      <h2>Flexible Plans. Clear Value.</h2>
+      <h2 data-i18n="pricing.title">Mos rejalar. Aniq qiymat.</h2>
       <p>Build your foundation with Free, keep a daily routine with Pro, or get more exam practice and full contest access with Elite.</p>
     </div>
     <div class="price-grid">
@@ -484,7 +488,7 @@
   <div class="container">
     <div class="section-head center">
       <span class="eyebrow">FAQ</span>
-      <h2>Frequently Asked Questions</h2>
+      <h2 data-i18n="faq.title">Ko'p beriladigan savollar</h2>
     </div>
     <div class="faq">
       <div class="faq-item">
@@ -524,7 +528,7 @@
   <div class="container">
     <div class="cta-band">
       <span class="eyebrow">Ready when you are</span>
-      <h2>Make your next practice session count.</h2>
+      <h2 data-i18n="cta.title">Keyingi mashq sessiyangizni samarali qiling.</h2>
       <div class="hero-cta">
         <a href="auth.html" class="btn btn-white">Get started for free</a>
         <a href="https://t.me/paideia_sat" target="_blank" rel="noopener" class="btn btn-white">✈ Join Telegram</a>
@@ -538,7 +542,7 @@
   <div class="container">
     <div class="section-head center">
       <span class="eyebrow">Contact</span>
-      <h2>Talk to us</h2>
+      <h2 data-i18n="contact.title">Biz bilan bog'laning</h2>
       <p>Questions about plans, placement, or how to start? Reach us any time.</p>
     </div>
     <div class="feat-grid contact-grid">
@@ -607,6 +611,9 @@
 
 <button class="to-top" id="toTop" aria-label="Back to top">↑</button>
 
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/main.js"></script>
+<script>initLangSwitcher();</script>
 </body>
 </html>

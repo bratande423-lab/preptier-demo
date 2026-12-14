@@ -1,261 +1,571 @@
-/* PAIDEIA demo вЂ” teacher dashboard */
+/* ============================================================
+   PAIDEIA — Ustoz paneli (Supabase)
+   ============================================================ */
+let ME = null;          // { user, profile }
+let STUDENTS = [];      // o'quvchilar
+let TESTS = [];         // testlar
 
-const session = requireSession('teacher');
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const CLASSES = [
-  { name: 'SAT Foundations', students: 18, active: true, tag: 'READING & WRITING', accent: 'g' },
-  { name: 'Math Intensive', students: 22, active: true, tag: 'MATH', accent: 'b' },
-  { name: 'Weekend Batch A', students: 14, active: true, tag: 'FULL TEST', accent: 'o' }
-];
+document.addEventListener('DOMContentLoaded', () => {
+  initLangSwitcher();
+  wireNav();
+  wireButtons();
 
-const STUDENTS = [
-  { name: 'Zilola A.', email: 'zilola@demo.com', prog: 92, score: 1510, st: 'done' },
-  { name: 'Jasur T.', email: 'jasur@demo.com', prog: 85, score: 1420, st: 'done' },
-  { name: 'Malika R.', email: 'malika@demo.com', prog: 78, score: 1395, st: 'prog' },
-  { name: 'Alex Student', email: 'alex@demo.com', prog: 71, score: 1340, st: 'prog' },
-  { name: 'Nargiza S.', email: 'nargiza@demo.com', prog: 64, score: 1310, st: 'prog' },
-  { name: 'Bekzod U.', email: 'bekzod@demo.com', prog: 40, score: 1285, st: 'pend' },
-  { name: 'Dilnoza K.', email: 'dilnoza@demo.com', prog: 22, score: null, st: 'pend' }
-];
-
-const ASSIGNMENTS = [
-  { title: 'Module 3 вЂ” Advanced Math', cls: 'SAT Foundations', due: 'Feb 18', done: '13/18', st: 'prog' },
-  { title: 'Vocabulary Set 7', cls: 'SAT Foundations', due: 'Feb 19', done: '9/18', st: 'prog' },
-  { title: 'Full Practice Test #1', cls: 'Math Intensive', due: 'Feb 22', done: '4/22', st: 'pend' },
-  { title: 'Reading Drill вЂ” Command of Evidence', cls: 'Weekend Batch A', due: 'Feb 14', done: '14/14', st: 'done' },
-  { title: 'Diagnostic Exam', cls: 'SAT Foundations', due: 'Feb 10', done: '16/18', st: 'late' }
-];
-
-function initTeacher() {
-  document.getElementById('userName').textContent = session.name;
-  document.getElementById('avatar').textContent = (session.name[0] || 'T').toUpperCase();
-  document.getElementById('welcome').textContent = 'Welcome back, ' + session.name.split(' ')[0] + '!';
-
-  /* view switching */
-  const titles = {
-    home: 'Dashboard', class: 'My Classroom', assign: 'Assignments', tests: 'Tests',
-    bank: 'Question Bank', analytics: 'Analytics', billing: 'Seats & Billing'
-  };
-  function go(view) {
-    document.querySelectorAll('.dash-body section').forEach(s =>
-      s.classList.toggle('hidden', s.dataset.view !== view));
-    document.querySelectorAll('.side .nav-item').forEach(b =>
-      b.classList.toggle('on', b.dataset.view === view));
-    document.getElementById('viewTitle').textContent = titles[view] || view;
-    document.getElementById('side').classList.remove('open');
-    window.scrollTo(0, 0);
-  }
-  window.go = go;
-  document.querySelectorAll('.side .nav-item').forEach(b =>
-    b.addEventListener('click', () => go(b.dataset.view)));
-  document.querySelectorAll('[data-goto]').forEach(b =>
-    b.addEventListener('click', () => go(b.dataset.goto)));
-  document.getElementById('menuBtn').addEventListener('click', () =>
-    document.getElementById('side').classList.toggle('open'));
-  document.getElementById('logoutBtn').addEventListener('click', logout);
-
-  renderHome();
-  renderClassroom();
-  renderAssignments();
-  renderTests();
-  renderBank();
-  renderAnalytics();
-
-  /* actions */
-  document.getElementById('newClassBtn').onclick = openNewClass;
-  document.getElementById('newClassBtn2').onclick = openNewClass;
-  document.getElementById('qaClass').onclick = openNewClass;
-  document.getElementById('qaStudents').onclick = openInvite;
-  document.getElementById('inviteBtn').onclick = openInvite;
-  document.getElementById('qaAssign').onclick = openAssign;
-  document.getElementById('assignBtn').onclick = openAssign;
-  document.getElementById('newTestBtn').onclick = openNewTest;
-  document.getElementById('upgradeBtn').onclick = () => toast('Demo only вЂ” no real billing.', 'err');
-  document.getElementById('useSelBtn').onclick = () => {
-    const n = document.querySelectorAll('#bankList input:checked').length;
-    n ? openAssign(n) : toast('Select questions first.', 'err');
-  };
-}
-
-/* ================= HOME ================= */
-function renderHome() {
-  document.getElementById('homeClasses').innerHTML = CLASSES.map((c, i) => `
-    <div class="list-row">
-      <span class="lr-ico" style="background:${i === 0 ? '#eff6ff' : i === 1 ? '#e8f7ee' : '#fff7e6'};color:${i === 0 ? '#2563eb' : i === 1 ? '#16a34a' : '#d97706'}">${i + 1}</span>
-      <div><b>${c.name}</b><small>${c.students} students В· ${c.tag.toLowerCase()}</small></div>
-      <span class="lr-end"><span class="badge done">Active</span></span>
-    </div>`).join('');
-
-  document.getElementById('homeLeaders').innerHTML = PT_DATA.leaderboard.map(r => `
-    <tr><td><span class="rank-num ${r.rank <= 3 ? 'g' + r.rank : ''}">${r.rank}</span></td>
-    <td><b>${r.name}</b></td><td>${r.score}</td><td>${r.done}</td>
-    <td>${Math.min(97, 60 + r.rank * 6)}%</td></tr>`).join('');
-}
-
-/* ================= CLASSROOM ================= */
-function renderClassroom() {
-  document.getElementById('classGrid').innerHTML = CLASSES.map((c, i) => `
-    <div class="feat" style="opacity:1;transform:none">
-      <div class="mock-thumb" style="width:100%;height:90px;font-size:26px;background:linear-gradient(135deg,${i === 1 ? '#16a34a,#4ade80' : i === 2 ? '#f97316,#fdba74' : '#2563eb,#60a5fa'})">${c.students}</div>
-      <h3 style="margin-top:14px;font-size:17px">${c.name}</h3>
-      <p style="font-size:13.5px">${c.students} students В· ${c.tag}</p>
-      <div style="display:flex;gap:8px;margin-top:14px">
-        <button class="btn btn-dark btn-sm" style="flex:1" onclick="toast('Opening ${c.name}вЂ¦')">Open</button>
-        <button class="btn btn-outline btn-sm" onclick="toast('Class code copied!', 'ok')">Code</button>
-      </div>
-    </div>`).join('');
-
-  document.getElementById('studentTable').innerHTML = STUDENTS.map(s => `
-    <tr><td><b>${s.name}</b></td><td>${s.email}</td>
-    <td style="min-width:150px"><div class="prog-line"><div class="prog-track"><i style="width:${s.prog}%"></i></div></div></td>
-    <td>${s.score ?? 'вЂ”'}</td>
-    <td>${statusBadge(s.st)}</td></tr>`).join('');
-}
-
-function statusBadge(s) {
-  const map = { done: ['done', 'Completed'], pend: ['pend', 'Invited'], prog: ['prog', 'Active'], late: ['late', 'Overdue'] };
-  const [c, t] = map[s] || ['pend', 'Pending'];
-  return `<span class="badge ${c}">${t}</span>`;
-}
-
-/* ================= ASSIGNMENTS ================= */
-function renderAssignments() {
-  document.getElementById('assignTable').innerHTML = ASSIGNMENTS.map((a, i) => `
-    <tr><td><b>${a.title}</b></td><td>${a.cls}</td><td>${a.due}</td><td>${a.done}</td>
-    <td>${statusBadge(a.st)}</td>
-    <td style="text-align:right;display:flex;gap:8px;justify-content:flex-end">
-      <button class="btn btn-soft btn-sm" onclick="toast('Opened ${a.title}')">View</button>
-      <button class="btn btn-outline btn-sm" onclick="toast('Duplicated!', 'ok')">Reuse</button>
-    </td></tr>`).join('');
-}
-
-/* ================= TESTS ================= */
-function renderTests() {
-  document.getElementById('testGrid').innerHTML = PT_DATA.tests.map(t => `
-    <div class="feat" style="opacity:1;transform:none;display:flex;flex-direction:column;gap:10px">
-      <span class="badge prog" style="align-self:flex-start">${t.tag}</span>
-      <h3 style="font-size:16.5px">${t.title}</h3>
-      <p style="font-size:13.5px">${t.modules} module(s) В· ${t.questions} questions В· ${t.time}</p>
-      <div style="display:flex;gap:8px;margin-top:auto">
-        <button class="btn btn-dark btn-sm" style="flex:1" onclick="openAssign()">Assign</button>
-        <button class="btn btn-outline btn-sm" onclick="toast('Editor opened (demo)')">Edit</button>
-      </div>
-    </div>`).join('');
-}
-
-/* ================= QUESTION BANK ================= */
-function renderBank() {
-  document.getElementById('bankList').innerHTML = PT_DATA.bank.map(q => `
-    <div class="q-card" style="padding:18px">
-      <div style="display:flex;gap:12px;align-items:flex-start">
-        <input type="checkbox" style="width:20px;height:20px;margin-top:4px;accent-color:#2563eb;flex:none">
-        <div style="flex:1">
-          <span class="q-domain">${q.section} В· ${q.domain}</span>
-          <div style="font-size:14.5px;color:#0b1220;font-weight:500;margin-top:8px">${q.prompt}</div>
-        </div>
-      </div>
-    </div>`).join('');
-  document.getElementById('bankList').addEventListener('change', () => {
-    const n = document.querySelectorAll('#bankList input:checked').length;
-    document.getElementById('useSelBtn').textContent = `Use selected (${n})`;
+  document.addEventListener('db:ready', init);
+  document.addEventListener('db:error', () => {
+    document.body.innerHTML = '<div style="padding:40px;font-family:Poppins,sans-serif">' +
+      '<h2>Supabase ulanmagan</h2><p>js/config.js faylida SUPABASE_URL va SUPABASE_ANON_KEY ni to\'ldiring.</p></div>';
   });
+});
+
+/* ---------------- Autentifikatsiya ---------------- */
+async function init() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) { location.href = 'auth.html'; return; }
+
+  const { user, profile } = await getProfile();
+  if (!profile || profile.role !== 'teacher') { location.href = 'auth.html'; return; }
+  ME = { user, profile };
+
+  $('userName').textContent = profile.full_name || user.email;
+  $('avatar').textContent = (profile.full_name || user.email || 'T')[0].toUpperCase();
+  $('welcome').textContent = (CURRENT_LANG === 'uz' ? 'Xush kelibsiz, ' : 'Welcome back, ') +
+    (profile.full_name || user.email) + '!';
+
+  startHeartbeat();
+  await loadAll();
+  setInterval(refreshLive, 10000);   // jonli statistika — 10 soniyada
 }
 
-/* ================= ANALYTICS ================= */
-function renderAnalytics() {
-  const weeks = [1180, 1205, 1220, 1245, 1260, 1275, 1290, 1310];
-  document.getElementById('anaBars').innerHTML = weeks.map((v, i) =>
-    `<div class="bar"><b>${v}</b><i style="height:${(v - 1100) / 3}%"></i><span>W${i + 1}</span></div>`).join('');
+async function loadAll() {
+  await Promise.all([loadStudents(), loadTests(), refreshLive(), loadRecent()]);
+}
 
-  document.getElementById('anaDomains').innerHTML = PT_DATA.domains.map(d => `
-    <div class="prog-line">
-      <div class="pl-top"><span>${d.name}</span><span>${d.v}%</span></div>
-      <div class="prog-track ${d.c}"><i style="width:${d.v}%"></i></div>
+/* ---------------- Sidebar / navigatsiya ---------------- */
+function wireNav() {
+  document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
+    btn.addEventListener('click', () => showView(btn.dataset.view));
+  });
+  $('menuBtn').onclick = () => $('side').classList.toggle('open');
+  $('logoutBtn').onclick = async () => { await db.auth.signOut(); location.href = 'auth.html'; };
+}
+
+function showView(name) {
+  document.querySelectorAll('.nav-item[data-view]').forEach(b =>
+    b.classList.toggle('on', b.dataset.view === name));
+  document.querySelectorAll('section[data-view]').forEach(s =>
+    s.classList.toggle('hidden', s.dataset.view !== name));
+  const btn = document.querySelector('.nav-item[data-view="' + name + '"]');
+  $('viewTitle').textContent = btn ? btn.textContent.trim() : name;
+  if (name === 'stats') refreshLive();
+}
+
+function wireButtons() {
+  ['addStudentBtn', 'addStudentBtn2', 'qaStudents'].forEach(id =>
+    $(id) && ($(id).onclick = openAddStudent));
+  ['newTestBtn', 'newTestBtn2', 'qaTest'].forEach(id =>
+    $(id) && ($(id).onclick = openCreateTest));
+  $('qaAssign') && ($('qaAssign').onclick = () => { showView('tests'); openAssignPicker(); });
+}
+
+/* ---------------- O'quvchilar ---------------- */
+async function loadStudents() {
+  const { data, error } = await db.from('profiles')
+    .select('*')
+    .eq('created_by', ME.user.id)
+    .order('created_at', { ascending: false });
+  if (error) return logError('loadStudents: ' + error.message);
+  STUDENTS = data || [];
+  renderStudents();
+  renderKpis();
+}
+
+function renderStudents() {
+  const tb = $('studentTable');
+  if (!STUDENTS.length) {
+    tb.innerHTML = '<tr><td colspan="6" class="muted">' +
+      (CURRENT_LANG === 'uz' ? "Hali o'quvchi yo'q — birinchi o'quvchini qo'shing." : 'No students yet — add your first student.') +
+      '</td></tr>';
+    return;
+  }
+  tb.innerHTML = STUDENTS.map(s => {
+    const online = s.last_seen && (Date.now() - new Date(s.last_seen).getTime() < 60000);
+    return `<tr>
+      <td><b>${esc(s.full_name)}</b></td>
+      <td class="muted">${esc(s.email || '')}</td>
+      <td><button class="btn btn-soft btn-sm" data-paid="${s.id}">${s.paid ? '✅ ' + (CURRENT_LANG==='uz'?'To\'langan':'Paid') : '⬜ ' + (CURRENT_LANG==='uz'?'To\'lanmagan':'Unpaid')}</button></td>
+      <td>${online ? '<span class="live-dot"></span>' + (CURRENT_LANG==='uz'?'onlayn':'online') : '<span class="muted">' + (CURRENT_LANG==='uz'?'ofline':'offline') + '</span>'}</td>
+      <td>${s.best_score || '—'}</td>
+      <td><button class="btn btn-outline btn-sm" data-del="${s.id}">🗑</button></td>
+    </tr>`;
+  }).join('');
+
+  tb.querySelectorAll('[data-paid]').forEach(b => b.onclick = () => togglePaid(b.dataset.paid));
+  tb.querySelectorAll('[data-del]').forEach(b => b.onclick = () => deleteStudent(b.dataset.del));
+}
+
+async function togglePaid(id) {
+  const st = STUDENTS.find(s => s.id === id);
+  if (!st) return;
+  const { error } = await db.from('profiles').update({ paid: !st.paid }).eq('id', id);
+  if (error) return logError('togglePaid: ' + error.message);
+  st.paid = !st.paid;
+  renderStudents(); renderKpis();
+}
+
+async function deleteStudent(id) {
+  if (!confirm(CURRENT_LANG === 'uz'
+    ? "O'quvchini o'chirishni tasdiqlaysizmi? Barcha natijalari ham o'chadi."
+    : 'Delete this student? All their results will be removed too.')) return;
+  // Avval auth userini o'chirish kerak — client tomonda faqat profil o'chadi.
+  const { error } = await db.from('profiles').delete().eq('id', id);
+  if (error) return logError('deleteStudent: ' + error.message);
+  STUDENTS = STUDENTS.filter(s => s.id !== id);
+  renderStudents(); renderKpis();
+}
+
+function openAddStudent() {
+  openModal(`
+    <h3>${CURRENT_LANG === 'uz' ? "O'quvchi qo'shish" : 'Add student'}</h3>
+    <p class="sub">${CURRENT_LANG === 'uz'
+      ? "O'quvchiga login (email) va parol yaratasiz — u shu bilan kiradi."
+      : 'You create a login (email) and password for the student.'}</p>
+    <div class="field"><label>${CURRENT_LANG === 'uz' ? "To'liq ism" : 'Full name'}</label>
+      <input type="text" id="asName" placeholder="Ali Valiyev"></div>
+    <div class="field"><label>Email / login</label>
+      <input type="email" id="asEmail" placeholder="ali@example.com"></div>
+    <div class="field"><label>${CURRENT_LANG === 'uz' ? 'Parol' : 'Password'}</label>
+      <input type="text" id="asPass" placeholder="min 6 characters"></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0 14px">
+      <input type="checkbox" id="asPaid" checked style="width:16px;height:16px;accent-color:#16a34a">
+      ${CURRENT_LANG === 'uz' ? "Pul to'lagan (kirishga ruxsat)" : 'Paid (granted access)'}
+    </label>
+    <div class="form-err" id="asErr"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-outline btn-sm" onclick="closeModal()">${CURRENT_LANG === 'uz' ? 'Bekor qilish' : 'Cancel'}</button>
+      <button class="btn btn-dark btn-sm" id="asSave">${CURRENT_LANG === 'uz' ? "Qo'shish" : 'Add'}</button>
+    </div>`);
+
+  $('asSave').onclick = async () => {
+    const name = $('asName').value.trim();
+    const email = $('asEmail').value.trim();
+    const pass = $('asPass').value;
+    const paid = $('asPaid').checked;
+    const err = $('asErr');
+    err.style.display = 'none';
+
+    if (!name || !email || !pass) { err.textContent = t('auth.err.empty'); err.style.display = 'block'; return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = t('auth.err.email'); err.style.display = 'block'; return; }
+    if (pass.length < 6) { err.textContent = t('auth.err.pass'); err.style.display = 'block'; return; }
+
+    $('asSave').disabled = true;
+    try {
+      // 1) Auth userini yaratish (metadata orqali created_by avtomatik o'tadi)
+      const { data: su, error: suErr } = await db.auth.signUp({
+        email, password: pass,
+        options: { data: { full_name: name, role: 'student', created_by: ME.user.id } }
+      });
+      if (suErr) {
+        if (/already registered/i.test(suErr.message)) {
+          err.textContent = CURRENT_LANG === 'uz' ? 'Bu email allaqachon band' : 'This email is already registered';
+        } else err.textContent = suErr.message;
+        err.style.display = 'block';
+        $('asSave').disabled = false;
+        return;
+      }
+      // 2) Agar email tasdiqlash yoqilgan bo'lsa — profil avtomatik tizim yaratadi (trigger).
+      //    To'lov belgisini qo'shish uchun profile yozuvini kutamiz (trigger 1-soniyada yaratadi).
+      const uid = su.user.id;
+      for (let i = 0; i < 20; i++) {
+        const { data: prof } = await db.from('profiles').select('id').eq('id', uid).single();
+        if (prof) break;
+        await new Promise(r => setTimeout(r, 300));
+      }
+      const { error: upErr } = await db.from('profiles').update({ paid }).eq('id', uid);
+      if (upErr) logError('addStudent paid: ' + upErr.message);
+
+      closeModal();
+      await loadStudents();
+    } catch (e) {
+      err.textContent = e.message; err.style.display = 'block';
+      $('asSave').disabled = false;
+    }
+  };
+}
+
+/* ---------------- Testlar ---------------- */
+async function loadTests() {
+  const { data, error } = await db.from('tests')
+    .select('*, questions(id), assignments(id)')
+    .eq('created_by', ME.user.id)
+    .order('created_at', { ascending: false });
+  if (error) return logError('loadTests: ' + error.message);
+  TESTS = data || [];
+  renderTests();
+}
+
+function renderTests() {
+  const g = $('testGrid');
+  if (!TESTS.length) {
+    g.innerHTML = '<div class="muted">' +
+      (CURRENT_LANG === 'uz' ? "Test yo'q — birinchi testingizni yarating." : 'No tests yet — create your first test.') +
+      '</div>';
+    return;
+  }
+  g.innerHTML = TESTS.map(test => `
+    <div class="card">
+      <div class="row-between">
+        <span class="badge ${test.published ? 'prog' : ''}">${test.published ? (CURRENT_LANG==='uz'?'Faol':'Published') : (CURRENT_LANG==='uz'?'Qoralama':'Draft')}</span>
+        <button class="btn btn-outline btn-sm" data-del-test="${test.id}">🗑</button>
+      </div>
+      <h3 style="margin-top:10px">${esc(test.title)}</h3>
+      <div class="sub">${(test.questions && test.questions.length) || 0} ${CURRENT_LANG==='uz'?'savol':'questions'} · ${test.time_limit || 0} ${CURRENT_LANG==='uz'?'daq':'min'}</div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn btn-soft btn-sm" data-edit-test="${test.id}">✎ ${CURRENT_LANG==='uz'?'Savollar':'Questions'}</button>
+        <button class="btn btn-dark btn-sm" data-assign-test="${test.id}">📚 ${CURRENT_LANG==='uz'?'Biriktirish':'Assign'}</button>
+      </div>
     </div>`).join('');
+
+  g.querySelectorAll('[data-del-test]').forEach(b => b.onclick = () => deleteTest(b.dataset.delTest));
+  g.querySelectorAll('[data-edit-test]').forEach(b => b.onclick = () => openQuestionEditor(b.dataset.editTest));
+  g.querySelectorAll('[data-assign-test]').forEach(b => b.onclick = () => openAssign(b.dataset.assignTest));
 }
 
-/* ================= MODALS ================= */
-const modalBg = document.getElementById('modalBg');
-const modal = document.getElementById('modal');
+function openCreateTest() {
+  openModal(`
+    <h3>${CURRENT_LANG === 'uz' ? 'Test yaratish' : 'Create test'}</h3>
+    <div class="field"><label>${CURRENT_LANG === 'uz' ? 'Test nomi' : 'Test title'}</label>
+      <input type="text" id="ctTitle" placeholder="${CURRENT_LANG === 'uz' ? 'Mashq test #1' : 'Practice Test #1'}"></div>
+    <div class="field"><label>${CURRENT_LANG === 'uz' ? 'Vaqt (daqiqa, 0 = cheksiz)' : 'Time limit (min, 0 = unlimited)'}</label>
+      <input type="number" id="ctTime" value="0" min="0"></div>
+    <div class="field"><label>${CURRENT_LANG === 'uz' ? 'Izoh (ixtiyoriy)' : 'Description (optional)'}</label>
+      <input type="text" id="ctDesc" placeholder=""></div>
+    <div class="form-err" id="ctErr"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-outline btn-sm" onclick="closeModal()">${CURRENT_LANG === 'uz' ? 'Bekor qilish' : 'Cancel'}</button>
+      <button class="btn btn-dark btn-sm" id="ctSave">${CURRENT_LANG === 'uz' ? 'Yaratish' : 'Create'}</button>
+    </div>`);
+
+  $('ctSave').onclick = async () => {
+    const title = $('ctTitle').value.trim();
+    if (!title) { const e = $('ctErr'); e.textContent = t('auth.err.empty'); e.style.display = 'block'; return; }
+    $('ctSave').disabled = true;
+    const { data, error } = await db.from('tests').insert({
+      title,
+      time_limit: parseInt($('ctTime').value || '0', 10),
+      description: $('ctDesc').value.trim(),
+      created_by: ME.user.id
+    }).select().single();
+    if (error) { $('ctErr').textContent = error.message; $('ctErr').style.display = 'block'; $('ctSave').disabled = false; return; }
+    closeModal();
+    await loadTests();
+    openQuestionEditor(data.id);
+  };
+}
+
+async function deleteTest(id) {
+  if (!confirm(CURRENT_LANG === 'uz' ? 'Test o\'chirilsinmi?' : 'Delete this test?')) return;
+  const { error } = await db.from('tests').delete().eq('id', id);
+  if (error) return logError('deleteTest: ' + error.message);
+  TESTS = TESTS.filter(x => x.id !== id);
+  renderTests();
+}
+
+/* ---- Savollar redaktori (test + to'g'ri javoblar) ---- */
+async function openQuestionEditor(testId) {
+  const test = TESTS.find(x => x.id === testId);
+  const { data: questions, error } = await db.from('questions')
+    .select('*').eq('test_id', testId).order('position');
+  if (error) return logError('loadQuestions: ' + error.message);
+  const qs = questions || [];
+
+  openModal(`
+    <h3>✎ ${esc(test.title)}</h3>
+    <p class="sub">${CURRENT_LANG === 'uz'
+      ? "Savol matnini, variantlarni va to'g'ri javobni belgilang."
+      : 'Set the question text, options and mark the correct answer.'}</p>
+    <div id="qList" style="max-height:46vh;overflow:auto;padding-right:4px"></div>
+    <div style="display:flex;gap:10px;justify-content:space-between;margin-top:8px">
+      <button class="btn btn-soft btn-sm" id="qAdd">＋ ${CURRENT_LANG === 'uz' ? 'Savol qo\'shish' : 'Add question'}</button>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">${CURRENT_LANG === 'uz' ? 'Yopish' : 'Close'}</button>
+        <button class="btn btn-dark btn-sm" id="qSave">${CURRENT_LANG === 'uz' ? 'Saqlash' : 'Save'}</button>
+      </div>
+    </div>
+    <div class="form-err" id="qErr"></div>`);
+
+  let draft = qs.map(q => ({
+    id: q.id, text: q.text,
+    options: Array.isArray(q.options) ? q.options : JSON.parse(q.options || '[]'),
+    correct: q.correct, explanation: q.explanation || ''
+  }));
+
+  const renderQs = () => {
+    const list = $('qList');
+    if (!draft.length) {
+      list.innerHTML = '<p class="muted">' + (CURRENT_LANG==='uz'?'Savol yo\'q — qo\'shing.':'No questions — add one.') + '</p>';
+      return;
+    }
+    list.innerHTML = draft.map((q, i) => `
+      <div class="q-editor" data-i="${i}">
+        <b>${CURRENT_LANG==='uz'?'Savol':'Question'} ${i + 1}</b>
+        <div class="field" style="margin-top:8px">
+          <input type="text" class="q-text" value="${esc(q.text)}" placeholder="${CURRENT_LANG==='uz'?'Savol matni...':'Question text...'}">
+        </div>
+        ${q.options.map((o, oi) => `
+          <div class="opt-row">
+            <input type="radio" name="corr${i}" class="q-corr" value="${oi}" ${q.correct === oi ? 'checked' : ''} title="${CURRENT_LANG==='uz'?'To\'g\'ri javob':'Correct'}">
+            <input type="text" class="q-opt" data-oi="${oi}" value="${esc(o)}" placeholder="${'ABCD'[oi]}) ...">
+          </div>`).join('')}
+        <div class="field" style="margin-top:6px">
+          <input type="text" class="q-exp" value="${esc(q.explanation)}" placeholder="${CURRENT_LANG==='uz'?'Izoh (ixtiyoriy)':'Explanation (optional)'}">
+        </div>
+        <button class="btn btn-outline btn-sm q-del">${CURRENT_LANG==='uz'?'O\'chirish':'Delete'}</button>
+      </div>`).join('');
+
+    list.querySelectorAll('.q-editor').forEach(box => {
+      const i = +box.dataset.i;
+      box.querySelector('.q-text').oninput = e => draft[i].text = e.target.value;
+      box.querySelectorAll('.q-opt').forEach(inp =>
+        inp.oninput = e => draft[i].options[+e.target.dataset.oi] = e.target.value);
+      box.querySelectorAll('.q-corr').forEach(r =>
+        r.onchange = e => draft[i].correct = +e.target.value);
+      const exp = box.querySelector('.q-exp');
+      exp && (exp.oninput = e => draft[i].explanation = e.target.value);
+      box.querySelector('.q-del').onclick = () => { draft.splice(i, 1); renderQs(); };
+    });
+  };
+  renderQs();
+
+  $('qAdd').onclick = () => {
+    draft.push({ id: null, text: '', options: ['', '', '', ''], correct: 0, explanation: '' });
+    renderQs();
+    const list = $('qList'); list.scrollTop = list.scrollHeight;
+  };
+
+  $('qSave').onclick = async () => {
+    const err = $('qErr'); err.style.display = 'none';
+    const valid = draft.filter(q => q.text.trim() && q.options.some(o => o.trim()));
+    if (!valid.length) {
+      err.textContent = CURRENT_LANG === 'uz' ? "Kamida bitta to'liq savol kiriting" : 'Enter at least one complete question';
+      err.style.display = 'block'; return;
+    }
+    $('qSave').disabled = true;
+    try {
+      // Eski savollarni o'chirib, yangisini yozish (sodda va ishonchli)
+      const { error: delErr } = await db.from('questions').delete().eq('test_id', testId);
+      if (delErr) throw delErr;
+      const rows = valid.map((q, i) => ({
+        test_id: testId, position: i + 1,
+        text: q.text.trim(),
+        options: q.options.map(o => o.trim()).filter((o, oi) => o || oi <= q.correct),
+        correct: Math.min(q.correct, q.options.length - 1),
+        explanation: (q.explanation || '').trim()
+      }));
+      const { error: insErr } = await db.from('questions').insert(rows);
+      if (insErr) throw insErr;
+      closeModal();
+      await loadTests();
+    } catch (e) {
+      err.textContent = e.message; err.style.display = 'block';
+      $('qSave').disabled = false;
+    }
+  };
+}
+
+/* ---- Testni o'quvchilarga biriktirish ---- */
+function openAssignPicker() {
+  if (TESTS.length) openAssign(TESTS[0].id);
+  else alert(CURRENT_LANG === 'uz' ? "Avval test yarating" : 'Create a test first');
+}
+
+async function openAssign(testId) {
+  if (!STUDENTS.length) {
+    alert(CURRENT_LANG === 'uz'
+      ? "Avval o'quvchi qo'shing — biriktirish uchun o'quvchi kerak."
+      : 'Add students first — you need students to assign a test.');
+    openAddStudent();
+    return;
+  }
+  // Mavjud biriktirilganlarni olish
+  const { data: existing } = await db.from('assignments')
+    .select('student_id').eq('test_id', testId);
+  const assigned = new Set((existing || []).map(a => a.student_id));
+
+  openModal(`
+    <h3>📚 ${CURRENT_LANG === 'uz' ? 'Test biriktirish' : 'Assign test'}</h3>
+    <p class="sub">${CURRENT_LANG === 'uz'
+      ? "Qaysi o'quvchilarga vazifa beriladi?"
+      : 'Which students should receive this test?'}</p>
+    <div style="max-height:44vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0">
+      ${STUDENTS.map(s => `
+        <label style="display:flex;gap:10px;align-items:center;padding:9px 12px;border:1px solid #e6eaf2;border-radius:10px;cursor:pointer">
+          <input type="checkbox" value="${s.id}" class="asg-chk" ${assigned.has(s.id) ? 'checked' : ''} style="width:16px;height:16px;accent-color:#2563eb">
+          <b>${esc(s.full_name)}</b><span class="muted">${esc(s.email || '')}</span>
+          ${s.paid ? '' : '<span class="badge" style="margin-left:auto">⬜ ' + (CURRENT_LANG==='uz'?"to'lanmagan":'unpaid') + '</span>'}
+        </label>`).join('')}
+    </div>
+    <div class="form-err" id="asgErr"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-outline btn-sm" onclick="closeModal()">${CURRENT_LANG === 'uz' ? 'Bekor qilish' : 'Cancel'}</button>
+      <button class="btn btn-dark btn-sm" id="asgSave">${CURRENT_LANG === 'uz' ? 'Saqlash' : 'Save'}</button>
+    </div>`);
+
+  $('asgSave').onclick = async () => {
+    const chosen = [...document.querySelectorAll('.asg-chk:checked')].map(c => c.value);
+    $('asgSave').disabled = true;
+    try {
+      const { error: delErr } = await db.from('assignments').delete().eq('test_id', testId);
+      if (delErr) throw delErr;
+      if (chosen.length) {
+        const { error: insErr } = await db.from('assignments').insert(
+          chosen.map(sid => ({ test_id: testId, student_id: sid, assigned_by: ME.user.id })));
+        if (insErr) throw insErr;
+      }
+      closeModal();
+      await loadTests();
+    } catch (e) {
+      const err = $('asgErr'); err.textContent = e.message; err.style.display = 'block';
+      $('asgSave').disabled = false;
+    }
+  };
+}
+
+/* ---------------- Statistika / jonli faollik ---------------- */
+async function refreshLive() {
+  if (!ME) return;
+  const ids = [ME.user.id, ...STUDENTS.map(s => s.id)];
+
+  const [{ data: acts }, { data: errs }, { data: attempts }] = await Promise.all([
+    db.from('activity').select('*').in('user_id', ids),
+    db.from('errors').select('*').order('created_at', { ascending: false }).limit(30),
+    db.from('attempts').select('*, profiles:student_id(full_name), tests:test_id(title)')
+      .order('finished_at', { ascending: false, nullsFirst: false }).limit(10)
+  ]);
+
+  const now = Date.now();
+  const actMap = {};
+  (acts || []).forEach(a => actMap[a.user_id] = a);
+
+  // Onlayn = oxirgi faollik 60 soniya ichida
+  const online = STUDENTS.filter(s => actMap[s.id] &&
+    actMap[s.id].online && (now - new Date(actMap[s.id].last_seen).getTime() < 60000));
+
+  const totalSec = (acts || []).reduce((sum, a) =>
+    sum + (a.day === todayStr() ? (a.seconds_today || 0) : 0), 0);
+
+  $('kpiOnline').textContent = online.length;
+  $('stOnline').textContent = online.length;
+  $('onlineCount').textContent = online.length;
+  $('kpiHours').textContent = (totalSec / 3600).toFixed(1);
+  $('stHours').textContent = (totalSec / 3600).toFixed(1);
+  $('kpiErrors').textContent = (errs || []).length;
+  $('stErrors').textContent = (errs || []).length;
+
+  // Jonli jadval
+  $('liveTable').innerHTML = STUDENTS.length ? STUDENTS.map(s => {
+    const a = actMap[s.id];
+    const on = a && a.online && (now - new Date(a.last_seen).getTime() < 60000);
+    const last = a ? timeAgo(a.last_seen) : '—';
+    return `<tr>
+      <td><b>${esc(s.full_name)}</b></td>
+      <td>${on ? esc(a.page || '—') : '<span class="muted">—</span>'}</td>
+      <td>${on ? '<span class="live-dot"></span>' : ''}${last}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="3" class="muted">—</td></tr>';
+
+  // Faollik (daqiqalar)
+  $('activityTable').innerHTML = STUDENTS.length ? STUDENTS.map(s => {
+    const a = actMap[s.id];
+    const mins = (a && a.day === todayStr()) ? Math.round((a.seconds_today || 0) / 60) : 0;
+    const on = a && a.online && (now - new Date(a.last_seen).getTime() < 60000);
+    return `<tr>
+      <td><b>${esc(s.full_name)}</b></td>
+      <td>${mins} ${CURRENT_LANG==='uz'?'daq':'min'}</td>
+      <td>${on ? '<span class="live-dot"></span>' + (CURRENT_LANG==='uz'?'onlayn':'online')
+               : '<span class="muted">' + (CURRENT_LANG==='uz'?'ofline':'offline') + '</span>'}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="3" class="muted">—</td></tr>';
+
+  // Xatolar
+  $('errList').innerHTML = (errs || []).length ? errs.map(e => `
+    <div style="border:1px solid #fee2e2;background:#fef2f2;border-radius:10px;padding:9px 12px">
+      <b style="font-size:13px;color:#b91c1c">${esc(e.message)}</b>
+      <div class="muted" style="font-size:12px">${esc(e.page || '')} · ${timeAgo(e.created_at)}</div>
+    </div>`).join('') : '<div class="muted">' + (CURRENT_LANG==='uz'?'Xatolar yo\'q — sayt barqaror 🎉':'No errors — site is stable 🎉') + '</div>';
+
+  renderRecent(attempts);
+}
+
+async function loadRecent() {
+  const { data: attempts } = await db.from('attempts')
+    .select('*, profiles:student_id(full_name), tests:test_id(title)')
+    .order('finished_at', { ascending: false, nullsFirst: false }).limit(10);
+  renderRecent(attempts);
+}
+
+function renderRecent(attempts) {
+  const tb = $('recentAttempts');
+  if (!attempts || !attempts.length) {
+    tb.innerHTML = '<tr><td colspan="4" class="muted">' +
+      (CURRENT_LANG==='uz'?'Hali natija yo\'q':'No results yet') + '</td></tr>';
+    return;
+  }
+  tb.innerHTML = attempts.map(a => `<tr>
+    <td><b>${esc(a.profiles && a.profiles.full_name || '—')}</b></td>
+    <td>${esc(a.tests && a.tests.title || '—')}</td>
+    <td><b>${a.score}</b>/${a.total}</td>
+    <td class="muted">${a.finished_at ? timeAgo(a.finished_at) : '—'}</td>
+  </tr>`).join('');
+}
+
+function renderKpis() {
+  $('kpiTotal').textContent = STUDENTS.length;
+  $('kpiPaid').textContent = STUDENTS.filter(s => s.paid).length;
+}
+
+/* ---------------- Yurak urishi (jonli statistika uchun) ---------------- */
+function startHeartbeat() {
+  const beat = async () => {
+    try {
+      const page = location.pathname.split('/').pop() || '/';
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) return;
+      const { data: row } = await db.from('activity').select('day, seconds_today').eq('user_id', user.id).single();
+      const today = todayStr();
+      const sameDay = row && row.day === today;
+      await db.from('activity').upsert({
+        user_id: user.id, page, last_seen: new Date().toISOString(),
+        online: true, day: today,
+        seconds_today: sameDay ? (row.seconds_today || 0) + 30 : 30
+      }, { onConflict: 'user_id' });
+    } catch (e) { /* yutiladi */ }
+  };
+  beat();
+  setInterval(beat, 30000);
+}
+
+/* ---------------- Modal ---------------- */
 function openModal(html) {
-  modal.innerHTML = html;
-  modalBg.classList.add('open');
+  $('modal').innerHTML = html;
+  $('modalBg').classList.add('on');
 }
-function closeModal() { modalBg.classList.remove('open'); }
-modalBg.addEventListener('click', e => { if (e.target === modalBg) closeModal(); });
+function closeModal() { $('modalBg').classList.remove('on'); }
+window.closeModal = closeModal;
+document.addEventListener('click', e => {
+  if (e.target.id === 'modalBg') closeModal();
+});
 
-function openNewClass() {
-  openModal(`
-    <h3>Create a new class</h3>
-    <div class="field"><label>Class name</label><input id="mName" placeholder="e.g. SAT Evening Batch"></div>
-    <div class="field"><label>Section focus</label>
-      <select id="mFocus"><option>Reading &amp; Writing</option><option>Math</option><option>Full test</option></select></div>
-    <div class="field"><label>Start date</label><input id="mDate" type="date"></div>
-    <div class="modal-actions">
-      <button class="btn btn-outline btn-sm" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-dark btn-sm" id="mCreate">Create class</button>
-    </div>`);
-  document.getElementById('mCreate').onclick = () => {
-    const n = document.getElementById('mName').value.trim();
-    if (!n) return toast('Enter a class name.', 'err');
-    closeModal();
-    toast(`Class "${n}" created!`, 'ok');
-  };
+/* ---------------- Yordamchilar ---------------- */
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function timeAgo(iso) {
+  if (!iso) return '—';
+  const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return CURRENT_LANG === 'uz' ? 'hozir' : 'just now';
+  if (s < 3600) return Math.floor(s / 60) + (CURRENT_LANG === 'uz' ? ' daq oldin' : ' min ago');
+  if (s < 86400) return Math.floor(s / 3600) + (CURRENT_LANG === 'uz' ? ' soat oldin' : ' h ago');
+  return Math.floor(s / 86400) + (CURRENT_LANG === 'uz' ? ' kun oldin' : ' d ago');
 }
-function openInvite() {
-  const code = 'PT-' + Math.random().toString(36).slice(2, 7).toUpperCase();
-  openModal(`
-    <h3>Invite students</h3>
-    <p style="font-size:14px;color:#7b879c;margin-bottom:16px">Share this class code or send invites by email.</p>
-    <div class="field"><label>Class code</label>
-      <input value="${code}" readonly style="text-align:center;font-weight:700;letter-spacing:.1em"></div>
-    <div class="field"><label>Emails (comma separated)</label>
-      <input id="mEmails" placeholder="student1@mail.com, student2@mail.com"></div>
-    <div class="modal-actions">
-      <button class="btn btn-outline btn-sm" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-dark btn-sm" id="mSend">Send invites</button>
-    </div>`);
-  document.getElementById('mSend').onclick = () => { closeModal(); toast('Invites sent!', 'ok'); };
-}
-function openAssign(count) {
-  openModal(`
-    <h3>New assignment</h3>
-    <div class="field"><label>Test</label>
-      <select id="aTest">${PT_DATA.tests.map(t => `<option>${t.title}</option>`).join('')}</select></div>
-    <div class="field"><label>Class</label>
-      <select id="aClass">${CLASSES.map(c => `<option>${c.name}</option>`).join('')}</select></div>
-    <div class="field"><label>Due date</label><input id="aDue" type="date"></div>
-    <div class="field"><label>Questions${count ? ` (selected: ${count})` : ''}</label>
-      <input id="aQs" type="number" value="${count || 10}" min="1" max="50"></div>
-    <div class="modal-actions">
-      <button class="btn btn-outline btn-sm" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-dark btn-sm" id="aSend">Assign</button>
-    </div>`);
-  document.getElementById('aSend').onclick = () => {
-    const t = document.getElementById('aTest').value;
-    const c = document.getElementById('aClass').value;
-    closeModal();
-    toast(`"${t}" assigned to ${c}!`, 'ok');
-  };
-}
-function openNewTest() {
-  openModal(`
-    <h3>Create test</h3>
-    <div class="field"><label>Test title</label><input id="tTitle" placeholder="e.g. Full Practice Test #3"></div>
-    <div class="field"><label>Source</label>
-      <select><option>From question bank</option><option>Full-length template</option><option>Import (CSV)</option></select></div>
-    <div class="field"><label>Number of questions</label><input type="number" value="10" min="1" max="50"></div>
-    <div class="modal-actions">
-      <button class="btn btn-outline btn-sm" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-dark btn-sm" id="tCreate">Create test</button>
-    </div>`);
-  document.getElementById('tCreate').onclick = () => {
-    const n = document.getElementById('tTitle').value.trim();
-    if (!n) return toast('Enter a title.', 'err');
-    closeModal();
-    toast(`Test "${n}" created!`, 'ok');
-  };
-}
-
-/* boot */
-if (session) initTeacher();

@@ -1,78 +1,102 @@
-/* PAIDEIA demo вЂ” auth (localStorage based, demo only) */
+/* ============================================================
+   PAIDEIA — Kirish / Ro'yxatdan o'tish (Supabase Auth)
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  initLangSwitcher();
 
-const tabSignin = document.getElementById('tabSignin');
-const tabSignup = document.getElementById('tabSignup');
-const signinForm = document.getElementById('signinForm');
-const signupForm = document.getElementById('signupForm');
-const formErr = document.getElementById('formErr');
+  const $ = id => document.getElementById(id);
+  const errBox = $('formErr'), okBox = $('formOk');
 
-function show(which) {
-  const isSignin = which === 'signin';
-  tabSignin.classList.toggle('on', isSignin);
-  tabSignup.classList.toggle('on', !isSignin);
-  signinForm.classList.toggle('hidden', !isSignin);
-  signupForm.classList.toggle('hidden', isSignin);
-  formErr.style.display = 'none';
-}
-tabSignin.addEventListener('click', () => show('signin'));
-tabSignup.addEventListener('click', () => show('signup'));
-document.getElementById('toSignup').addEventListener('click', e => { e.preventDefault(); show('signup'); });
-document.getElementById('toSignin').addEventListener('click', e => { e.preventDefault(); show('signin'); });
+  // --- Tab boshqaruvi ---
+  const showTab = which => {
+    const signin = which === 'signin';
+    $('signinForm').classList.toggle('hidden', !signin);
+    $('signupForm').classList.toggle('hidden', signin);
+    $('tabSignin').classList.toggle('on', signin);
+    $('tabSignup').classList.toggle('on', !signin);
+    errBox.style.display = 'none';
+    okBox.style.display = 'none';
+  };
+  $('tabSignin').onclick = () => showTab('signin');
+  $('tabSignup').onclick = () => showTab('signup');
+  $('toSignup').onclick = e => { e.preventDefault(); showTab('signup'); };
+  $('toSignin').onclick = e => { e.preventDefault(); showTab('signin'); };
 
-function err(msg) {
-  formErr.textContent = msg;
-  formErr.style.display = 'block';
-}
+  const showErr = msg => { okBox.style.display = 'none'; errBox.textContent = msg; errBox.style.display = 'block'; };
+  const showOk = msg => { errBox.style.display = 'none'; okBox.textContent = msg; okBox.style.display = 'block'; };
 
-function saveSession(user) {
-  localStorage.setItem('pt_session', JSON.stringify(user));
-}
+  // --- Kirish ---
+  $('signinForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('siEmail').value.trim();
+    const pass = $('siPass').value;
+    if (!email) return showErr(t('auth.err.email'));
+    if (!pass) return showErr(t('auth.err.empty'));
 
-function getUsers() {
-  try { return JSON.parse(localStorage.getItem('pt_users')) || []; }
-  catch { return []; }
-}
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const { data, error } = await db.auth.signInWithPassword({ email, password: pass });
+      if (error) {
+        if (/invalid login credentials/i.test(error.message)) return showErr(t('auth.err.creds'));
+        if (/email not confirmed/i.test(error.message)) return showErr('Email tasdiqlanmadi — papkangizni tekshiring.');
+        return showErr(error.message);
+      }
+      // Profil rolga qarab yo'naltirish
+      const { data: profile } = await db.from('profiles').select('role, full_name').eq('id', data.user.id).single();
+      const role = profile ? profile.role : 'student';
+      localStorage.setItem('paideia_profile', JSON.stringify(profile || {}));
+      location.href = role === 'teacher' ? 'teacher.html' : 'student.html';
+    } catch (err) {
+      showErr(t('auth.err.other') + ': ' + err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
-// demo quick-login
-document.querySelectorAll('[data-demo]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const role = btn.dataset.demo;
-    saveSession({
-      name: role === 'teacher' ? 'Tom Teacher' : 'Alex Student',
-      email: role + '@demo.com',
-      role
-    });
-    location.href = role === 'teacher' ? 'teacher.html' : 'student.html';
+  // --- Ro'yxatdan o'tish ---
+  $('signupForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('suName').value.trim();
+    const email = $('suEmail').value.trim();
+    const pass = $('suPass').value;
+    const role = document.querySelector('input[name=role]:checked').value;
+
+    if (!name || !email || !pass) return showErr(t('auth.err.empty'));
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return showErr(t('auth.err.email'));
+    if (pass.length < 6) return showErr(t('auth.err.pass'));
+
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const { data, error } = await db.auth.signUp({
+        email, password: pass,
+        options: { data: { full_name: name, role: role } }
+      });
+      if (error) {
+        if (/already registered/i.test(error.message)) return showErr(t('auth.err.exists'));
+        return showErr(error.message);
+      }
+      if (data && data.user && data.session) {
+        // Email tasdiqlash o'chirilgan — darhol kirish
+        localStorage.setItem('paideia_profile', JSON.stringify({ role, full_name: name }));
+        location.href = role === 'teacher' ? 'teacher.html' : 'student.html';
+      } else {
+        showOk('Hisob yaratildi! Emailga tasdiqlash havolasi yuborildi — undan keyin kiring.');
+      }
+    } catch (err) {
+      showErr(t('auth.err.other') + ': ' + err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // --- Agar allaqachon kirgan bo'lsa — avtomatik yo'naltirish ---
+  document.addEventListener('db:ready', async () => {
+    const { data: { session } } = await db.auth.getSession();
+    if (session) {
+      const { data: profile } = await db.from('profiles').select('role').eq('id', session.user.id).single();
+      if (profile) location.href = profile.role === 'teacher' ? 'teacher.html' : 'student.html';
+    }
   });
 });
-
-// sign in
-signinForm.addEventListener('submit', e => {
-  e.preventDefault();
-  const email = document.getElementById('siEmail').value.trim().toLowerCase();
-  const pass = document.getElementById('siPass').value;
-  if (!email || !pass) return err('Please fill in all fields.');
-  const user = getUsers().find(u => u.email === email && u.pass === pass);
-  if (!user) return err('No account found with that email and password. Try the demo buttons below.');
-  saveSession({ name: user.name, email: user.email, role: user.role });
-  location.href = user.role === 'teacher' ? 'teacher.html' : 'student.html';
-});
-
-// sign up
-signupForm.addEventListener('submit', e => {
-  e.preventDefault();
-  const name = document.getElementById('suName').value.trim();
-  const email = document.getElementById('suEmail').value.trim().toLowerCase();
-  const pass = document.getElementById('suPass').value;
-  const role = signupForm.querySelector('input[name="role"]:checked').value;
-  if (!name || !email || !pass) return err('Please fill in all fields.');
-  if (pass.length < 6) return err('Password must be at least 6 characters.');
-  const users = getUsers();
-  if (users.some(u => u.email === email)) return err('An account with this email already exists.');
-  users.push({ name, email, pass, role });
-  localStorage.setItem('pt_users', JSON.stringify(users));
-  saveSession({ name, email, role });
-  location.href = role === 'teacher' ? 'teacher.html' : 'student.html';
-});
-
-// already logged in? keep it simple вЂ” no auto redirect

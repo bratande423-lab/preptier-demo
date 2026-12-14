@@ -1,35 +1,44 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uz">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sign in — PAIDEIA Demo</title>
+<title>Kirish — PAIDEIA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<style>
+.lang-switch{position:absolute;top:16px;right:16px;display:flex;gap:6px;z-index:5}
+.lang-switch button{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;
+  padding:5px 11px;border-radius:20px;font-size:12.5px;font-weight:600;cursor:pointer}
+.lang-switch button.on{background:#fff;color:#0b1220}
+.auth-main .lang-switch button{border-color:rgba(11,18,32,.2);color:#0b1220}
+.auth-main .lang-switch button.on{background:#0b1220;color:#fff}
+</style>
 </head>
 <body>
 <div class="auth-wrap">
 
   <!-- left brand panel -->
   <aside class="auth-side">
+    <div class="lang-switch"><button data-lang-btn="uz">UZ</button><button data-lang-btn="en">EN</button></div>
     <a class="logo" href="index.html">
       <img src="logo.png" alt="PAIDEIA" class="logo-mark">
       <span class="logo-text">PAIDEIA<small>SAT</small></span>
     </a>
     <div>
-      <h2>Everything you need for Digital SAT preparation.</h2>
-      <p>Join teachers and students who plan classes, practice daily, and track progress in one place.</p>
+      <h2 data-i18n="auth.side.h">Digital SAT tayyorgarligi uchun hamma narsa.</h2>
+      <p data-i18n="auth.side.p">Sinflarni rejalashtiruvchi, kunda mashq qiluvchi va natijalarni kuzatuvchi ustozlar va o'quvchilarga qo'shiling.</p>
       <ul class="auth-points">
-        <li>Full-length adaptive practice tests</li>
-        <li>Auto-graded assignments &amp; results</li>
-        <li>Class management for teachers</li>
-        <li>Vocabulary drills &amp; contests</li>
+        <li data-i18n="auth.side.1">To'liq uzunlikdagi adaptiv mashq testlari</li>
+        <li data-i18n="auth.side.2">Avtomatik baholangan vazifalar va natijalar</li>
+        <li data-i18n="auth.side.3">Ustozlar uchun sinf boshqaruvi</li>
+        <li data-i18n="auth.side.4">Lug'at mashqlari va bellashuvlar</li>
       </ul>
     </div>
-    <p style="font-size:12.5px;opacity:.75;position:relative;z-index:1">Demo project — no real accounts or payments.<br>
-      <a href="https://t.me/paideia_sat" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">✈ Join our Telegram channel</a>
+    <p style="font-size:12.5px;opacity:.75;position:relative;z-index:1">
+      <a href="https://t.me/paideia_sat" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">✈ Telegram kanalimizga qo'shiling</a>
     </p>
   </aside>
 
@@ -37,64 +46,62 @@
   <main class="auth-main">
     <div class="auth-card">
       <div class="auth-tabs">
-        <button id="tabSignin" class="on">Sign In</button>
-        <button id="tabSignup">Create Account</button>
+        <button id="tabSignin" class="on" data-i18n="auth.signin">Kirish</button>
+        <button id="tabSignup" data-i18n="auth.signup">Ro'yxatdan o'tish</button>
       </div>
 
       <div class="form-err" id="formErr"></div>
+      <div class="form-ok" id="formOk" style="display:none"></div>
 
       <!-- SIGN IN -->
       <form id="signinForm">
-        <h3>Welcome back</h3>
-        <p class="sub">Sign in to continue to your dashboard.</p>
+        <h3 data-i18n="auth.welcome">Xush kelibsiz</h3>
+        <p class="sub" data-i18n="auth.signin.sub">Davom etish uchun tizimga kiring.</p>
         <div class="field">
-          <label for="siEmail">Email</label>
-          <input type="email" id="siEmail" placeholder="you@example.com" autocomplete="email">
+          <label for="siEmail" data-i18n="auth.email">Email</label>
+          <input type="email" id="siEmail" placeholder="you@example.com" autocomplete="email" required>
         </div>
         <div class="field">
-          <label for="siPass">Password</label>
-          <input type="password" id="siPass" placeholder="••••••••" autocomplete="current-password">
+          <label for="siPass" data-i18n="auth.pass">Parol</label>
+          <input type="password" id="siPass" placeholder="••••••••" autocomplete="current-password" required>
         </div>
-        <button type="submit" class="btn btn-dark btn-block">Sign In</button>
-
-        <div class="divider">or try the demo</div>
-        <div class="demo-btns">
-          <button type="button" class="btn btn-soft btn-block" data-demo="student">🎓 Continue as Student</button>
-          <button type="button" class="btn btn-outline btn-block" data-demo="teacher">👩‍🏫 Continue as Teacher</button>
-        </div>
-        <p class="auth-foot">Don't have an account? <a href="#" id="toSignup">Create one</a></p>
+        <button type="submit" class="btn btn-dark btn-block" data-i18n="auth.signin">Kirish</button>
+        <p class="auth-foot"><span data-i18n="auth.noaccount">Hisobingiz yo'qmi?</span> <a href="#" id="toSignup" data-i18n="auth.createone">yaratib oling</a></p>
       </form>
 
       <!-- SIGN UP -->
       <form id="signupForm" class="hidden">
-        <h3>Create your account</h3>
-        <p class="sub">It takes less than a minute.</p>
+        <h3 data-i18n="auth.signup.title">Hisob yarating</h3>
+        <p class="sub" data-i18n="auth.signup.sub">Bu bir daqiqadan kam vaqt oladi.</p>
         <div class="field">
-          <label for="suName">Full name</label>
-          <input type="text" id="suName" placeholder="Alex Karimov">
+          <label for="suName" data-i18n="auth.name">To'liq ism</label>
+          <input type="text" id="suName" placeholder="Ali Valiyev" data-i18n-ph="auth.name.ph" required>
         </div>
         <div class="field">
-          <label for="suEmail">Email</label>
-          <input type="email" id="suEmail" placeholder="you@example.com" autocomplete="email">
+          <label for="suEmail" data-i18n="auth.email">Email</label>
+          <input type="email" id="suEmail" placeholder="you@example.com" autocomplete="email" required>
         </div>
         <div class="field">
-          <label for="suPass">Password</label>
-          <input type="password" id="suPass" placeholder="At least 6 characters" autocomplete="new-password">
+          <label for="suPass" data-i18n="auth.pass">Parol</label>
+          <input type="password" id="suPass" placeholder="At least 6 characters" data-i18n-ph="auth.pass.ph" autocomplete="new-password" required>
         </div>
         <div class="field">
-          <label>I am a…</label>
+          <label data-i18n="auth.iama">Men kimman:</label>
           <div class="role-pick">
-            <label><input type="radio" name="role" value="student" checked><span>🎓 Student</span></label>
-            <label><input type="radio" name="role" value="teacher"><span>👩‍🏫 Teacher</span></label>
+            <label><input type="radio" name="role" value="student" checked><span data-i18n="auth.student">🎓 O'quvchi</span></label>
+            <label><input type="radio" name="role" value="teacher"><span data-i18n="auth.teacher">👩‍🏫 Ustoz</span></label>
           </div>
         </div>
-        <button type="submit" class="btn btn-dark btn-block">Create Account</button>
-        <p class="auth-foot">Already have an account? <a href="#" id="toSignin">Sign in</a></p>
+        <button type="submit" class="btn btn-dark btn-block" data-i18n="auth.create">Ro'yxatdan o'tish</button>
+        <p class="auth-foot"><span data-i18n="auth.haveaccount">Hisobingiz bormi?</span> <a href="#" id="toSignin" data-i18n="auth.signin2">kirish</a></p>
       </form>
     </div>
   </main>
 </div>
 
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/supabase-client.js"></script>
 <script src="js/auth.js"></script>
 </body>
 </html>
