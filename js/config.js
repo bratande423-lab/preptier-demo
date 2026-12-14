@@ -1,9 +1,8 @@
 /* ============================================================
    PAIDEIA — Supabase konfiguratsiyasi
-   Bu faylni Supabase → Project Settings → API dan olingan
-   qiymatlar bilan to'ldiring.
+   Supabase → Project Settings → API dan olingan qiymatlar.
    ============================================================ */
 const PAIDEIA_CONFIG = {
-  SUPABASE_URL: 'https://YOUR-PROJECT.supabase.co',      // masalan: https://abcdxyz.supabase.co
-  SUPABASE_ANON_KEY: 'YOUR-ANON-PUBLIC-KEY',             // eyJhbGciOi... boshlanuvchi kalit
+  SUPABASE_URL: 'https://mjwbwynfizfybwwijifn.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_KBWUdUBLwGX3egojYctyag_yiMiHRmh',
 };
