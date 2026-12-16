@@ -22,6 +22,36 @@ document.addEventListener('DOMContentLoaded', () => {
   $('toSignup').onclick = e => { e.preventDefault(); showTab('signup'); };
   $('toSignin').onclick = e => { e.preventDefault(); showTab('signin'); };
 
+  /* ---- Ustoz uchun maxfiy kod maydoni ---- */
+  const TEACHER_CODE = 'Buguntest743';
+  const MAX_TRIES = 3;
+  const codeField = $('teacherCodeField');
+  const codeInput = $('suCode');
+
+  // Bloklash holati localStorage'da saqlanadi (sahifani yangilasam ham ishlaydi)
+  const lockKey = 'paideia_teacher_lock';
+  const tryKey = 'paideia_teacher_tries';
+  const isLocked = () => localStorage.getItem(lockKey) === '1';
+
+  // "Ustoz" tanlanganda maxfiy kod maydoni ochiladi
+  const syncCodeField = () => {
+    const isTeacher = document.querySelector('input[name=role]:checked').value === 'teacher';
+    codeField.classList.toggle('hidden', !isTeacher);
+    if (isLocked() && !$('codeLockMsg')) {
+      const d = document.createElement('div');
+      d.className = 'code-lock';
+      d.id = 'codeLockMsg';
+      d.textContent = t('auth.code.lock');
+      codeField.appendChild(d);
+      codeInput.disabled = true;
+    }
+  };
+
+  document.querySelectorAll('input[name=role]').forEach(r => {
+    r.addEventListener('change', syncCodeField);
+  });
+  syncCodeField();
+
   const showErr = msg => { okBox.style.display = 'none'; errBox.textContent = msg; errBox.style.display = 'block'; };
   const showOk = msg => { errBox.style.display = 'none'; okBox.textContent = msg; okBox.style.display = 'block'; };
 
@@ -65,6 +95,25 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!name || !email || !pass) return showErr(t('auth.err.empty'));
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return showErr(t('auth.err.email'));
     if (pass.length < 6) return showErr(t('auth.err.pass'));
+
+    // ---- Ustoz uchun maxfiy kod tekshiruvi ----
+    if (role === 'teacher') {
+      if (isLocked()) return showErr(t('auth.code.lock'));
+      const code = codeInput.value;
+      if (code !== TEACHER_CODE) {
+        const tries = (parseInt(localStorage.getItem(tryKey) || '0', 10)) + 1;
+        localStorage.setItem(tryKey, String(tries));
+        if (tries >= MAX_TRIES) {
+          localStorage.setItem(lockKey, '1');
+          syncCodeField();
+          return showErr(t('auth.code.lock'));
+        }
+        const left = MAX_TRIES - tries;
+        return showErr(t('auth.code.wrong') + ' (' + left + ')');
+      }
+      // To'g'ri kod — urinishlarni tozalaymiz
+      localStorage.removeItem(tryKey);
+    }
 
     const btn = e.target.querySelector('button[type=submit]');
     btn.disabled = true;
