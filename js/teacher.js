@@ -299,6 +299,21 @@ async function readTextFile(file) {
     const buf = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
     const pages = [];
+    const joinGap = items => {
+      let s = '', prevRight = null;
+      for (const it of items) {
+        const x = it.transform ? it.transform[4] : null;
+        const w = it.width || 0;
+        const str = it.str || '';
+        if (s === '') s = str;
+        else {
+          const gap = (x != null && prevRight != null) ? x - prevRight : 999;
+          s += (gap < 1.5 ? '' : ' ') + str;
+        }
+        if (x != null) prevRight = x + w;
+      }
+      return s;
+    };
     for (let p = 1; p <= pdf.numPages; p++) {
       const page = await pdf.getPage(p);
       const tc = await page.getTextContent();
@@ -307,12 +322,12 @@ async function readTextFile(file) {
       for (const item of tc.items) {
         const y = item.transform ? item.transform[5] : null;
         if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
-          lines.push(line.join(' ')); line = [];
+          lines.push(joinGap(line)); line = [];
         }
-        line.push(item.str || '');
+        line.push(item);
         if (y !== null) lastY = y;
       }
-      if (line.length) lines.push(line.join(' '));
+      if (line.length) lines.push(joinGap(line));
       pages.push(lines.join('\n'));
     }
     return pages.join('\n');
@@ -343,7 +358,7 @@ function parseBlockQuestions(raw) {
   };
 
   for (const ln of lines) {
-    const t = ln.trim();
+    const t = ln.trim().replace(/\s+/g, ' ');
     if (/^Question ID:/i.test(t)) {
       flush();
       cur = { qid: t.split(':')[1].trim(), text: '', options: [], correct: 0, numeric: false, explanation: '' };
@@ -369,7 +384,7 @@ function parseBlockQuestions(raw) {
       const cm = t.match(/^Correct Answer:\s*(.*)$/i);
       if (cm) { applyCorrect(cur, cm[1]); state = 'rationale'; continue; }
       if (/^Rationale$/i.test(t)) { state = 'rationale'; continue; }
-      const om = t.match(/^([A-Da-d])[\).]\s+(.*)$/);
+      const om = t.match(/^([A-Da-d])\s*[\).]\s+(.*)$/);
       if (om) { cur.options.push(om[2].trim()); curOpt = cur.options.length - 1; continue; }
       if (t && curOpt !== null) cur.options[curOpt] = (cur.options[curOpt] + ' ' + t).trim();
       continue;
@@ -390,7 +405,7 @@ function parseAnswerKeyFromText(raw) {
   let cur = null;
   const flush = () => { if (cur) out.push(cur); cur = null; };
   for (const ln of lines) {
-    const t = ln.trim();
+    const t = ln.trim().replace(/\s+/g, ' ');
     if (/^Question ID:/i.test(t)) { flush(); cur = { qid: t.split(':')[1].trim(), correct: null, numeric: false, rationale: '' }; continue; }
     if (/^--\s*\d+\s+of\s+\d+\s*--$/i.test(t)) { flush(); continue; }
     if (!cur) continue;
