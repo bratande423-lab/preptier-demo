@@ -442,7 +442,7 @@ async function refreshLive() {
   const [{ data: acts }, { data: errs }, { data: attempts }] = await Promise.all([
     db.from('activity').select('*').in('user_id', ids),
     db.from('errors').select('*').order('created_at', { ascending: false }).limit(30),
-    db.from('attempts').select('*, profiles:student_id(full_name), tests:test_id(title)')
+    db.from('attempts').select('*, tests:test_id(title)')
       .order('finished_at', { ascending: false, nullsFirst: false }).limit(10)
   ]);
 
@@ -502,7 +502,7 @@ async function refreshLive() {
 
 async function loadRecent() {
   const { data: attempts } = await db.from('attempts')
-    .select('*, profiles:student_id(full_name), tests:test_id(title)')
+    .select('*, tests:test_id(title)')
     .order('finished_at', { ascending: false, nullsFirst: false }).limit(10);
   renderRecent(attempts);
 }
@@ -514,8 +514,12 @@ function renderRecent(attempts) {
       (CURRENT_LANG==='uz'?'Hali natija yo\'q':'No results yet') + '</td></tr>';
     return;
   }
+  const nameOf = id => {
+    const s = STUDENTS.find(x => x.id === id);
+    return s ? s.full_name : '—';
+  };
   tb.innerHTML = attempts.map(a => `<tr>
-    <td><b>${esc(a.profiles && a.profiles.full_name || '—')}</b></td>
+    <td><b>${esc(nameOf(a.student_id))}</b></td>
     <td>${esc(a.tests && a.tests.title || '—')}</td>
     <td><b>${a.score}</b>/${a.total}</td>
     <td class="muted">${a.finished_at ? timeAgo(a.finished_at) : '—'}</td>

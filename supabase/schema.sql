@@ -100,6 +100,12 @@ returns boolean language sql stable security definer set search_path = public as
   select exists(select 1 from profiles where id = uid and created_by = auth.uid());
 $$;
 
+-- Test ustozniki ekanini tekshirish (recursion'siz — security definer)
+create or replace function public.is_teacher_test(tid uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists(select 1 from tests where id = tid and created_by = auth.uid());
+$$;
+
 -- Ro'yxatdan o'tganda avtomatik profil yaratish
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
@@ -183,7 +189,7 @@ drop policy if exists assignments_teacher on public.assignments;
 create policy assignments_teacher on public.assignments for all
   using (assigned_by = auth.uid())
   with check (assigned_by = auth.uid()
-              and exists (select 1 from tests t where t.id = test_id and t.created_by = auth.uid())
+              and public.is_teacher_test(test_id)
               and public.is_my_student(student_id));
 drop policy if exists assignments_student on public.assignments;
 create policy assignments_student on public.assignments for select
