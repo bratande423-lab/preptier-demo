@@ -289,36 +289,297 @@ function renderTests() {
   g.querySelectorAll('[data-assign-test]').forEach(b => b.onclick = () => openAssign(b.dataset.assignTest));
 }
 
-function openCreateTest() {
-  openModal(`
-    <h3>${CURRENT_LANG === 'uz' ? 'Test yaratish' : 'Create test'}</h3>
-    <div class="field"><label>${CURRENT_LANG === 'uz' ? 'Test nomi' : 'Test title'}</label>
-      <input type="text" id="ctTitle" placeholder="${CURRENT_LANG === 'uz' ? 'Mashq test #1' : 'Practice Test #1'}"></div>
-    <div class="field"><label>${CURRENT_LANG === 'uz' ? 'Vaqt (daqiqa, 0 = cheksiz)' : 'Time limit (min, 0 = unlimited)'}</label>
-      <input type="number" id="ctTime" value="0" min="0"></div>
-    <div class="field"><label>${CURRENT_LANG === 'uz' ? 'Izoh (ixtiyoriy)' : 'Description (optional)'}</label>
-      <input type="text" id="ctDesc" placeholder=""></div>
-    <div class="form-err" id="ctErr"></div>
-    <div style="display:flex;gap:10px;justify-content:flex-end">
-      <button class="btn btn-outline btn-sm" onclick="closeModal()">${CURRENT_LANG === 'uz' ? 'Bekor qilish' : 'Cancel'}</button>
-      <button class="btn btn-dark btn-sm" id="ctSave">${CURRENT_LANG === 'uz' ? 'Yaratish' : 'Create'}</button>
-    </div>`);
+/* ---- Fayl o'qish: PDF / DOCX / TXT ---- */
+async function readTextFile(file) {
+  const name = (file.name || '').toLowerCase();
+  if (name.endsWith('.pdf')) {
+    if (typeof pdfjsLib === 'undefined') throw new Error('pdf.js yuklanmadi');
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const pages = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      const lines = [];
+      let lastY = null, line = [];
+      for (const item of tc.items) {
+        const y = item.transform ? item.transform[5] : null;
+        if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+          lines.push(line.join(' ')); line = [];
+        }
+        line.push(item.str || '');
+        if (y !== null) lastY = y;
+      }
+      if (line.length) lines.push(line.join(' '));
+      pages.push(lines.join('\n'));
+    }
+    return pages.join('\n');
+  }
+  if (name.endsWith('.docx')) {
+    if (typeof mammoth === 'undefined') throw new Error('mammoth yuklanmadi');
+    const buf = await file.arrayBuffer();
+    const res = await mammoth.extractRawText({ arrayBuffer: buf });
+    return res.value;
+  }
+  return await file.text(); // txt, csv, md
+}
 
-  $('ctSave').onclick = async () => {
-    const title = $('ctTitle').value.trim();
-    if (!title) { const e = $('ctErr'); e.textContent = t('auth.err.empty'); e.style.display = 'block'; return; }
-    $('ctSave').disabled = true;
-    const { data, error } = await db.from('tests').insert({
-      title,
-      time_limit: parseInt($('ctTime').value || '0', 10),
-      description: $('ctDesc').value.trim(),
-      created_by: ME.user.id
-    }).select().single();
-    if (error) { $('ctErr').textContent = error.message; $('ctErr').style.display = 'block'; $('ctSave').disabled = false; return; }
-    closeModal();
-    await loadTests();
-    openQuestionEditor(data.id);
+/* ---- Matndan savollarni ajratish ---- */
+function parseQuestionsFromText(raw) {
+  const lines = (raw || '').replace(/\r/g, '').split('\n');
+  const qRe = /^\s*(?:(?:savol|question)\s*)?(\d{1,3})\s*[).:-]\s*(.*)$/i;
+  const oRe = /^\s*([A-Da-d])\s*[).:-]\s*(.*)$/;
+  const qs = [];
+  let cur = null;
+  for (const ln of lines) {
+    const qm = ln.match(qRe);
+    const om = ln.match(oRe);
+    if (qm && !(om && cur && cur.options.length && !qm[2].trim().startsWith('savol'))) {
+      // Yangi savol boshlandi
+      cur = { text: qm[2].trim(), options: [], correct: 0, explanation: '' };
+      qs.push(cur);
+      continue;
+    }
+    if (om && cur) {
+      cur.options.push(om[2].trim());
+      continue;
+    }
+    if (cur && ln.trim()) {
+      // Davomiy matn
+      if (!cur.options.length) cur.text = (cur.text + ' ' + ln.trim()).trim();
+      else cur.options[cur.options.length - 1] += ' ' + ln.trim();
+    }
+  }
+  // Faqat kamida 2 variantli savollarni qoldiramiz
+  return qs.filter(q => q.text && q.options.length >= 2);
+}
+
+/* ---- Javoblar kalitini ajratish: "1-A, 2. C, 3) B" ---- */
+function parseAnswersFromText(raw) {
+  const map = {};
+  const re = /(\d{1,3})\s*[.):\-]?\s*([A-Da-d])(?![A-Za-z0-9])/g;
+  let m;
+  while ((m = re.exec(raw || '')) !== null) {
+    const num = parseInt(m[1], 10);
+    const idx = 'ABCD'.indexOf(m[2].toUpperCase());
+    if (num > 0 && idx >= 0 && map[num] === undefined) map[num] = idx;
+  }
+  return map;
+}
+
+function openCreateTest() {
+  const uz = CURRENT_LANG === 'uz';
+  const w = { title: '', time: 0, desc: '', draft: [] };
+
+  /* ===== 1-BOSQICH: test fayli ===== */
+  const step1 = () => {
+    openModal(`
+      <h3>1/3 — ${uz ? 'Test faylini yuklang' : 'Upload test file'}</h3>
+      <p class="sub">${uz
+        ? "Test nomini kiriting va savollar faylini (PDF/DOCX) yuklang — savollar avtomatik o'qiladi."
+        : 'Enter the title and upload the questions file (PDF/DOCX) — questions are parsed automatically.'}</p>
+      <div class="field"><label>${uz ? 'Test nomi' : 'Test title'}</label>
+        <input type="text" id="ctTitle" placeholder="${uz ? 'Mashq test #1' : 'Practice Test #1'}"></div>
+      <div class="field"><label>${uz ? 'Vaqt (daqiqa, 0 = cheksiz)' : 'Time limit (min, 0 = unlimited)'}</label>
+        <input type="number" id="ctTime" value="0" min="0"></div>
+      <div class="field"><label>${uz ? 'Izoh (ixtiyoriy)' : 'Description (optional)'}</label>
+        <input type="text" id="ctDesc"></div>
+      <div class="field"><label>${uz ? "Savollar fayli (PDF/DOCX/TXT)" : 'Questions file (PDF/DOCX/TXT)'}</label>
+        <input type="file" id="ctFile" accept=".pdf,.docx,.txt,.csv" style="font-size:13px"></div>
+      <div class="form-err" id="ctErr"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">${uz ? 'Bekor qilish' : 'Cancel'}</button>
+        <button class="btn btn-dark btn-sm" id="ctNext">${uz ? 'Davom etish' : 'Continue'}</button>
+      </div>`);
+
+    $('ctNext').onclick = async () => {
+      const err = $('ctErr'); err.style.display = 'none';
+      const title = $('ctTitle').value.trim();
+      if (!title) { err.textContent = t('auth.err.empty'); err.style.display = 'block'; return; }
+      w.title = title;
+      w.time = parseInt($('ctTime').value || '0', 10);
+      w.desc = $('ctDesc').value.trim();
+
+      const file = $('ctFile').files[0];
+      const btn = $('ctNext');
+      btn.disabled = true;
+      btn.textContent = uz ? "O'qilmoqda…" : 'Parsing…';
+      try {
+        if (file) {
+          const txt = await readTextFile(file);
+          w.draft = parseQuestionsFromText(txt);
+        }
+      } catch (e) {
+        err.textContent = (uz ? "Faylni o'qib bo'lmadi: " : 'Could not read file: ') + e.message;
+        err.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = uz ? 'Davom etish' : 'Continue';
+        return;
+      }
+      step2();
+    };
   };
+
+  /* ===== 2-BOSQICH: javoblar fayli ===== */
+  const step2 = () => {
+    const n = w.draft.length;
+    openModal(`
+      <h3>2/3 — ${uz ? "To'g'ri javoblar fayli" : 'Answer key file'}</h3>
+      <p class="sub">${uz
+        ? `Savollar topildi: <b>${n}</b>. Endi to'g'ri javoblar faylini yuklang — masalan <code>1-A, 2-C, 3-B</code>.`
+        : `Questions found: <b>${n}</b>. Now upload the answer key — e.g. <code>1-A, 2-C, 3-B</code>.`}</p>
+      ${n === 0 ? `<div class="code-lock" style="margin-bottom:12px">${
+        uz ? "Fayldan savol topilmadi — keyingi bosqichda qo'lda qo'shishingiz mumkin."
+           : 'No questions found in the file — you can add them manually in the next step.'
+      }</div>` : ''}
+      <div class="field"><label>${uz ? 'Javoblar fayli (PDF/DOCX/TXT)' : 'Answers file (PDF/DOCX/TXT)'}</label>
+        <input type="file" id="ansFile" accept=".pdf,.docx,.txt,.csv" style="font-size:13px"></div>
+      <div class="form-err" id="ctErr"></div>
+      <div style="display:flex;gap:10px;justify-content:space-between">
+        <button class="btn btn-soft btn-sm" id="ctSkip">${uz ? "Javoblarni keyinroq" : 'Answers later'}</button>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-outline btn-sm" id="ctBack">←</button>
+          <button class="btn btn-dark btn-sm" id="ctApply">${uz ? "Javoblarni qo'llash" : 'Apply answers'}</button>
+        </div>
+      </div>`);
+
+    $('ctBack').onclick = step1;
+    $('ctSkip').onclick = () => step3();
+    $('ctApply').onclick = async () => {
+      const err = $('ctErr'); err.style.display = 'none';
+      const file = $('ansFile').files[0];
+      if (!file) {
+        err.textContent = uz ? "Avval faylni tanlang" : 'Choose a file first';
+        err.style.display = 'block'; return;
+      }
+      const btn = $('ctApply');
+      btn.disabled = true;
+      btn.textContent = uz ? "O'qilmoqda…" : 'Parsing…';
+      try {
+        const txt = await readTextFile(file);
+        const map = parseAnswersFromText(txt);
+        let applied = 0;
+        w.draft.forEach((q, i) => {
+          const a = map[i + 1];
+          if (a !== undefined && a < q.options.length) { q.correct = a; applied++; }
+        });
+        if (!applied) {
+          err.textContent = uz
+            ? "Javob topilmadi — formatga e'tibor bering: 1-A, 2-C, 3-B"
+            : 'No answers found — check the format: 1-A, 2-C, 3-B';
+          err.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = uz ? "Javoblarni qo'llash" : 'Apply answers';
+          return;
+        }
+        step3(applied);
+      } catch (e) {
+        err.textContent = (uz ? "Faylni o'qib bo'lmadi: " : 'Could not read file: ') + e.message;
+        err.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = uz ? "Javoblarni qo'llash" : 'Apply answers';
+      }
+    };
+  };
+
+  /* ===== 3-BOSQICH: tekshirish + saqlash ===== */
+  const step3 = (applied) => {
+    openModal(`
+      <h3>3/3 — ${uz ? "Savollarni tekshirish" : 'Review questions'}</h3>
+      <p class="sub">${applied
+        ? (uz ? `✅ ${applied} ta javob qo'llandi. Savollarni tekshiring va saqlang.`
+              : `✅ ${applied} answers applied. Review the questions and save.`)
+        : (uz ? "Savollarni tekshiring, to'g'ri javobni belgilang va saqlang."
+              : 'Review the questions, mark the correct answers and save.')}</p>
+      <div id="qList" style="max-height:46vh;overflow:auto;padding-right:4px"></div>
+      <div style="display:flex;gap:10px;justify-content:space-between;margin-top:8px">
+        <button class="btn btn-soft btn-sm" id="qAdd">＋ ${uz ? "Savol qo'shish" : 'Add question'}</button>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-outline btn-sm" id="ctBack2">←</button>
+          <button class="btn btn-dark btn-sm" id="wSave">${uz ? 'Saqlash' : 'Save'}</button>
+        </div>
+      </div>
+      <div class="form-err" id="qErr"></div>`);
+
+    const renderQs = () => {
+      const list = $('qList');
+      if (!w.draft.length) {
+        list.innerHTML = '<p class="muted">' +
+          (uz ? "Savol yo'q — fayl yuklang yoki qo'shing." : 'No questions — upload a file or add one.') + '</p>';
+        return;
+      }
+      list.innerHTML = w.draft.map((q, i) => `
+        <div class="q-editor" data-i="${i}">
+          <b>${uz ? 'Savol' : 'Question'} ${i + 1}</b>
+          <div class="field" style="margin-top:8px">
+            <input type="text" class="q-text" value="${esc(q.text)}" placeholder="${uz ? 'Savol matni...' : 'Question text...'}">
+          </div>
+          ${q.options.map((o, oi) => `
+            <div class="opt-row">
+              <input type="radio" name="wcorr${i}" class="q-corr" value="${oi}" ${q.correct === oi ? 'checked' : ''} title="${uz ? "To'g'ri javob" : 'Correct'}">
+              <input type="text" class="q-opt" data-oi="${oi}" value="${esc(o)}" placeholder="${'ABCD'[oi]}) ...">
+            </div>`).join('')}
+          <div class="field" style="margin-top:6px">
+            <input type="text" class="q-exp" value="${esc(q.explanation || '')}" placeholder="${uz ? 'Izoh (ixtiyoriy)' : 'Explanation (optional)'}">
+          </div>
+          <button class="btn btn-outline btn-sm q-del">${uz ? "O'chirish" : 'Delete'}</button>
+        </div>`).join('');
+
+      list.querySelectorAll('.q-editor').forEach(box => {
+        const i = +box.dataset.i;
+        box.querySelector('.q-text').oninput = e => w.draft[i].text = e.target.value;
+        box.querySelectorAll('.q-opt').forEach(inp =>
+          inp.oninput = e => w.draft[i].options[+e.target.dataset.oi] = e.target.value);
+        box.querySelectorAll('.q-corr').forEach(r =>
+          r.onchange = e => w.draft[i].correct = +e.target.value);
+        const exp = box.querySelector('.q-exp');
+        exp && (exp.oninput = e => w.draft[i].explanation = e.target.value);
+        box.querySelector('.q-del').onclick = () => { w.draft.splice(i, 1); renderQs(); };
+      });
+    };
+    renderQs();
+
+    $('qAdd').onclick = () => {
+      w.draft.push({ text: '', options: ['', '', '', ''], correct: 0, explanation: '' });
+      renderQs();
+      const list = $('qList'); list.scrollTop = list.scrollHeight;
+    };
+    $('ctBack2').onclick = step2;
+
+    $('wSave').onclick = async () => {
+      const err = $('qErr'); err.style.display = 'none';
+      const valid = w.draft.filter(q => q.text.trim() && q.options.some(o => o.trim()));
+      if (!valid.length) {
+        err.textContent = uz ? "Kamida bitta to'liq savol kiriting" : 'Enter at least one complete question';
+        err.style.display = 'block'; return;
+      }
+      $('wSave').disabled = true;
+      try {
+        const { data, error } = await db.from('tests').insert({
+          title: w.title, time_limit: w.time, description: w.desc, created_by: ME.user.id
+        }).select().single();
+        if (error) throw error;
+        const rows = valid.map((q, i) => ({
+          test_id: data.id, position: i + 1,
+          text: q.text.trim(),
+          options: q.options.map(o => o.trim()).filter((o, oi) => o || oi <= q.correct),
+          correct: Math.min(q.correct, q.options.length - 1),
+          explanation: (q.explanation || '').trim()
+        }));
+        const { error: insErr } = await db.from('questions').insert(rows);
+        if (insErr) throw insErr;
+        closeModal();
+        await loadTests();
+      } catch (e) {
+        err.textContent = e.message; err.style.display = 'block';
+        $('wSave').disabled = false;
+      }
+    };
+  };
+
+  step1();
 }
 
 async function deleteTest(id) {
