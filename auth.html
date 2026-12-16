@@ -18,6 +18,16 @@
 .code-hint{display:block;font-size:11.5px;color:#7b879c;margin-top:5px}
 #teacherCodeField input{letter-spacing:.18em;font-weight:600}
 .code-lock{background:#fef2f2;color:#b91c1c;font-size:13px;padding:10px 14px;border-radius:10px;margin-bottom:14px;display:block}
+/* Ustoz rejimi toggle */
+.teacher-mode{margin-top:22px;padding-top:18px;border-top:1px dashed #d8deea;text-align:center}
+.tm-toggle{background:none;border:none;color:#7b879c;font-size:13px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;padding:6px 4px}
+.tm-toggle:hover{color:#0b1220}
+.tm-toggle i{font-style:normal;font-size:15px;transition:.2s}
+.tm-toggle.open i{transform:rotate(180deg)}
+.tm-box{margin-top:12px;text-align:left}
+.tm-box h4{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:7px}
+.tm-box .sub{font-size:12.5px;color:#7b879c;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -48,20 +58,16 @@
   <!-- right form panel -->
   <main class="auth-main">
     <div class="auth-card">
-      <div class="auth-tabs">
-        <button id="tabSignin" class="on" data-i18n="auth.signin">Kirish</button>
-        <button id="tabSignup" data-i18n="auth.signup">Ro'yxatdan o'tish</button>
-      </div>
 
       <div class="form-err" id="formErr"></div>
       <div class="form-ok" id="formOk" style="display:none"></div>
 
-      <!-- SIGN IN -->
+      <!-- ===== FAQAT KIRISH ===== -->
       <form id="signinForm">
         <h3 data-i18n="auth.welcome">Xush kelibsiz</h3>
-        <p class="sub" data-i18n="auth.signin.sub">Davom etish uchun tizimga kiring.</p>
+        <p class="sub" data-i18n="auth.signin.sub">Ustoz bergan login va parol bilan kiring.</p>
         <div class="field">
-          <label for="siEmail" data-i18n="auth.email">Email</label>
+          <label for="siEmail" data-i18n="auth.email">Email / Login</label>
           <input type="email" id="siEmail" placeholder="you@example.com" autocomplete="email" required>
         </div>
         <div class="field">
@@ -69,42 +75,29 @@
           <input type="password" id="siPass" placeholder="••••••••" autocomplete="current-password" required>
         </div>
         <button type="submit" class="btn btn-dark btn-block" data-i18n="auth.signin">Kirish</button>
-        <p class="auth-foot"><span data-i18n="auth.noaccount">Hisobingiz yo'qmi?</span> <a href="#" id="toSignup" data-i18n="auth.createone">yaratib oling</a></p>
       </form>
 
-      <!-- SIGN UP -->
-      <form id="signupForm" class="hidden">
-        <h3 data-i18n="auth.signup.title">Hisob yarating</h3>
-        <p class="sub" data-i18n="auth.signup.sub">Bu bir daqiqadan kam vaqt oladi.</p>
-        <div class="field">
-          <label for="suName" data-i18n="auth.name">To'liq ism</label>
-          <input type="text" id="suName" placeholder="Ali Valiyev" data-i18n-ph="auth.name.ph" required>
+      <!-- ===== USTOZ REJIMI ===== -->
+      <div class="teacher-mode">
+        <button type="button" class="tm-toggle" id="tmToggle">
+          👩‍🏫 <span data-i18n="auth.tm.toggle">Ustoz rejimi</span> <i>⌄</i>
+        </button>
+
+        <div class="tm-box hidden" id="tmBox">
+          <h4><span data-i18n="auth.tm.title">Ustoz rejimi</span> 🔒</h4>
+          <p class="sub" data-i18n="auth.tm.sub">Maxfiy kodni kiriting — faqat ustoz uchun.</p>
+
+          <form id="teacherForm">
+            <div class="field">
+              <label for="tmCode" data-i18n="auth.code">Maxfiy kod</label>
+              <input type="password" id="tmCode" placeholder="••••••••" autocomplete="off"
+                     data-i18n-ph="auth.code.ph">
+            </div>
+            <button type="submit" class="btn btn-dark btn-block" data-i18n="auth.tm.enter">Ustoz rejimiga kirish</button>
+          </form>
         </div>
-        <div class="field">
-          <label for="suEmail" data-i18n="auth.email">Email</label>
-          <input type="email" id="suEmail" placeholder="you@example.com" autocomplete="email" required>
-        </div>
-        <div class="field">
-          <label for="suPass" data-i18n="auth.pass">Parol</label>
-          <input type="password" id="suPass" placeholder="At least 6 characters" data-i18n-ph="auth.pass.ph" autocomplete="new-password" required>
-        </div>
-        <div class="field">
-          <label data-i18n="auth.iama">Men kimman:</label>
-          <div class="role-pick">
-            <label><input type="radio" name="role" value="student" checked><span data-i18n="auth.student">🎓 O'quvchi</span></label>
-            <label><input type="radio" name="role" value="teacher"><span data-i18n="auth.teacher">👩‍🏫 Ustoz</span></label>
-          </div>
-        </div>
-        <!-- Ustoz uchun maxfiy kod (faqat "Ustoz" tanlanganda ko'rinadi) -->
-        <div class="field hidden" id="teacherCodeField">
-          <label for="suCode" data-i18n="auth.code">Maxfiy kod</label>
-          <input type="password" id="suCode" placeholder="••••••••" autocomplete="off"
-                 data-i18n-ph="auth.code.ph" style="letter-spacing:.18em">
-          <small class="code-hint" data-i18n="auth.code.hint">Ustozlar uchun maxfiy kodni ustozingizdan oling.</small>
-        </div>
-        <button type="submit" class="btn btn-dark btn-block" data-i18n="auth.create">Ro'yxatdan o'tish</button>
-        <p class="auth-foot"><span data-i18n="auth.haveaccount">Hisobingiz bormi?</span> <a href="#" id="toSignin" data-i18n="auth.signin2">kirish</a></p>
-      </form>
+      </div>
+
     </div>
   </main>
 </div>
