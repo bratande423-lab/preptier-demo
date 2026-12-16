@@ -54,12 +54,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const showErr = msg => { okBox.style.display = 'none'; errBox.textContent = msg; errBox.style.display = 'block'; };
   const showOk = msg => { errBox.style.display = 'none'; okBox.textContent = msg; okBox.style.display = 'block'; };
+  // Telegram havolasi bilan xato (innerHTML — havola uchun)
+  const showErrHtml = html => { okBox.style.display = 'none'; errBox.innerHTML = html; errBox.style.display = 'block'; };
+
+  /* ---- Kirish (login) chegarasi: 3 martadan ko'p xato → yopiladi ---- */
+  const LOGIN_TRIES_KEY = 'paideia_login_tries';
+  const LOGIN_LOCK_KEY = 'paideia_login_lock';
+  const MAX_LOGIN_TRIES = 3;
+  const TG_ADMIN = 'https://t.me/paideia_admin';
+
+  const loginLocked = () => localStorage.getItem(LOGIN_LOCK_KEY) === '1';
+  const loginLockMsg = () =>
+    t('auth.login.lock') + '<a href="' + TG_ADMIN + '" target="_blank" rel="noopener" ' +
+    'style="color:#b91c1c;font-weight:700;text-decoration:underline">@paideia_admin</a>';
+
+  // Sahifa ochilganda lock bo'lsa — xabarni ko'rsatamiz
+  if (loginLocked()) showErrHtml(loginLockMsg());
 
   // --- Kirish ---
   $('signinForm').addEventListener('submit', async e => {
     e.preventDefault();
     const email = $('siEmail').value.trim();
     const pass = $('siPass').value;
+    if (loginLocked()) return showErrHtml(loginLockMsg());
     if (!email) return showErr(t('auth.err.email'));
     if (!pass) return showErr(t('auth.err.empty'));
 
@@ -68,10 +85,23 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const { data, error } = await db.auth.signInWithPassword({ email, password: pass });
       if (error) {
-        if (/invalid login credentials/i.test(error.message)) return showErr(t('auth.err.creds'));
+        if (/invalid login credentials/i.test(error.message)) {
+          // Xato urinishni sanaymiz
+          const tries = (parseInt(localStorage.getItem(LOGIN_TRIES_KEY) || '0', 10)) + 1;
+          localStorage.setItem(LOGIN_TRIES_KEY, String(tries));
+          if (tries >= MAX_LOGIN_TRIES) {
+            localStorage.setItem(LOGIN_LOCK_KEY, '1');
+            return showErrHtml(loginLockMsg());
+          }
+          const left = MAX_LOGIN_TRIES - tries;
+          return showErr(t('auth.login.left') + ' (' + left + ')');
+        }
         if (/email not confirmed/i.test(error.message)) return showErr('Email tasdiqlanmadi — papkangizni tekshiring.');
         return showErr(error.message);
       }
+      // Muvaffaqiyatli kirish — urinishlarni tozalaymiz
+      localStorage.removeItem(LOGIN_TRIES_KEY);
+      localStorage.removeItem(LOGIN_LOCK_KEY);
       // Profil rolga qarab yo'naltirish
       const { data: profile } = await db.from('profiles').select('role, full_name').eq('id', data.user.id).single();
       const role = profile ? profile.role : 'student';
