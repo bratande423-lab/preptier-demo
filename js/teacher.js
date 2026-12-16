@@ -326,9 +326,50 @@ async function readTextFile(file) {
   return await file.text(); // txt, csv, md
 }
 
+/* ---- SAT PDF blok formati: Question ID / Question / Answer / A. B. C. D. ---- */
+function parseBlockQuestions(raw) {
+  const lines = String(raw || '').replace(/\r/g, '').split('\n');
+  const qs = [];
+  let state = 'none';      // none → meta → text → opts
+  let cur = null, curOpt = null;
+  const flush = () => { if (cur) qs.push(cur); cur = null; curOpt = null; };
+
+  for (const ln of lines) {
+    const t = ln.trim();
+    if (/^Question ID:/i.test(t)) { flush(); state = 'meta'; continue; }
+    if (/^--\s*\d+\s+of\s+\d+\s*--$/i.test(t)) { flush(); state = 'none'; continue; }
+    if (state === 'none' || state === 'meta') {
+      if (/^Question$/i.test(t)) {
+        cur = { text: '', options: [], correct: 0, explanation: '' };
+        state = 'text'; continue;
+      }
+      continue;  // meta qatorlar (Assessment, Skill, Easy...) e'tiborsiz
+    }
+    if (state === 'text') {
+      if (/^Answer$/i.test(t)) { state = 'opts'; curOpt = null; continue; }
+      if (t) cur.text = (cur.text ? cur.text + ' ' : '') + t;
+      continue;
+    }
+    if (state === 'opts') {
+      const om = t.match(/^([A-Da-d])[\).]\s+(.*)$/);
+      if (om) { cur.options.push(om[2].trim()); curOpt = cur.options.length - 1; continue; }
+      if (t && curOpt !== null) cur.options[curOpt] = (cur.options[curOpt] + ' ' + t).trim();
+    }
+  }
+  flush();
+  return qs.filter(q => q.text && q.options.length >= 2);
+}
+
 /* ---- Matndan savollarni ajratish ---- */
 function parseQuestionsFromText(raw) {
-  const lines = (raw || '').replace(/\r/g, '').split('\n');
+  const txt = String(raw || '').replace(/\r/g, '');
+  // SAT blok formati aniqlansa — avval uni sinab ko'ramiz
+  if (/^\s*Question ID:/mi.test(txt) ||
+      (/^\s*Question\s*$/mi.test(txt) && /^\s*Answer\s*$/mi.test(txt))) {
+    const blocks = parseBlockQuestions(txt);
+    if (blocks.length) return blocks;
+  }
+  const lines = txt.split('\n');
   const qRe = /^\s*(?:(?:savol|question)\s*)?(\d{1,3})\s*[).:-]\s*(.*)$/i;
   const oRe = /^\s*([A-Da-d])\s*[).:-]\s*(.*)$/;
   const qs = [];
