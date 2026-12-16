@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
   wireNav();
   wireButtons();
 
-  document.addEventListener('db:ready', init);
+  onDbReady(init);
   document.addEventListener('db:error', () => {
     document.body.innerHTML = '<div style="padding:40px;font-family:Poppins,sans-serif">' +
       '<h2>Supabase ulanmagan</h2><p>js/config.js faylida SUPABASE_URL va SUPABASE_ANON_KEY ni to\'ldiring.</p></div>';
@@ -127,18 +127,30 @@ async function deleteStudent(id) {
   renderStudents(); renderKpis();
 }
 
+/* O'quvchi login/parolini avtomatik yaratish */
+function genLogin(name) {
+  const base = (name || 'student')
+    .toLowerCase()
+    .replace(/[''`ьйъ]/g, '')
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(0, 10) || 'student';
+  return base + Math.floor(100 + Math.random() * 900);
+}
+function genPass() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  let p = '';
+  for (let i = 0; i < 8; i++) p += chars[Math.floor(Math.random() * chars.length)];
+  return p;
+}
+
 function openAddStudent() {
   openModal(`
     <h3>${CURRENT_LANG === 'uz' ? "O'quvchi qo'shish" : 'Add student'}</h3>
     <p class="sub">${CURRENT_LANG === 'uz'
-      ? "O'quvchiga login (email) va parol yaratasiz — u shu bilan kiradi."
-      : 'You create a login (email) and password for the student.'}</p>
+      ? "Faqat ismni yozing — login va parol avtomatik yaratiladi. Keyin uni o'quvchiga berasiz."
+      : 'Just type the name — login and password are generated automatically. Then give them to the student.'}</p>
     <div class="field"><label>${CURRENT_LANG === 'uz' ? "To'liq ism" : 'Full name'}</label>
       <input type="text" id="asName" placeholder="Ali Valiyev"></div>
-    <div class="field"><label>Email / login</label>
-      <input type="email" id="asEmail" placeholder="ali@example.com"></div>
-    <div class="field"><label>${CURRENT_LANG === 'uz' ? 'Parol' : 'Password'}</label>
-      <input type="text" id="asPass" placeholder="min 6 characters"></div>
     <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0 14px">
       <input type="checkbox" id="asPaid" checked style="width:16px;height:16px;accent-color:#16a34a">
       ${CURRENT_LANG === 'uz' ? "Pul to'lagan (kirishga ruxsat)" : 'Paid (granted access)'}
@@ -151,33 +163,47 @@ function openAddStudent() {
 
   $('asSave').onclick = async () => {
     const name = $('asName').value.trim();
-    const email = $('asEmail').value.trim();
-    const pass = $('asPass').value;
     const paid = $('asPaid').checked;
     const err = $('asErr');
     err.style.display = 'none';
 
-    if (!name || !email || !pass) { err.textContent = t('auth.err.empty'); err.style.display = 'block'; return; }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = t('auth.err.email'); err.style.display = 'block'; return; }
-    if (pass.length < 6) { err.textContent = t('auth.err.pass'); err.style.display = 'block'; return; }
+    if (!name) { err.textContent = t('auth.err.empty'); err.style.display = 'block'; return; }
+
+    const email = genLogin(name) + '@paideia-sat.uz';
+    const pass = genPass();
 
     $('asSave').disabled = true;
+    $('asSave').textContent = CURRENT_LANG === 'uz' ? 'Yaratilmoqda…' : 'Creating…';
     try {
-      // 1) Auth userini yaratish (metadata orqali created_by avtomatik o'tadi)
+      // Ustoz sessiyasini saqlab qolamiz (signUp uni almashtiradi)
+      const { data: sess } = await db.auth.getSession();
+      const oldSession = sess && sess.session ? sess.session : null;
+
+      // 1) Auth user (metadata: created_by → trigger profilga o'tkazadi)
       const { data: su, error: suErr } = await db.auth.signUp({
         email, password: pass,
         options: { data: { full_name: name, role: 'student', created_by: ME.user.id } }
       });
       if (suErr) {
         if (/already registered/i.test(suErr.message)) {
-          err.textContent = CURRENT_LANG === 'uz' ? 'Bu email allaqachon band' : 'This email is already registered';
+          err.textContent = CURRENT_LANG === 'uz' ? 'Bu login allaqachon band' : 'This login is already taken';
         } else err.textContent = suErr.message;
         err.style.display = 'block';
         $('asSave').disabled = false;
+        $('asSave').textContent = CURRENT_LANG === 'uz' ? "Qo'shish" : 'Add';
         return;
       }
-      // 2) Agar email tasdiqlash yoqilgan bo'lsa — profil avtomatik tizim yaratadi (trigger).
-      //    To'lov belgisini qo'shish uchun profile yozuvini kutamiz (trigger 1-soniyada yaratadi).
+
+      // 2) Ustoz sessiyasini qayta tiklash
+      if (oldSession) {
+        const { error: rsErr } = await db.auth.setSession({
+          access_token: oldSession.access_token,
+          refresh_token: oldSession.refresh_token
+        });
+        if (rsErr) logError('restore session: ' + rsErr.message);
+      }
+
+      // 3) Profilni kutish + to'lov belgisi
       const uid = su.user.id;
       for (let i = 0; i < 20; i++) {
         const { data: prof } = await db.from('profiles').select('id').eq('id', uid).single();
@@ -187,11 +213,40 @@ function openAddStudent() {
       const { error: upErr } = await db.from('profiles').update({ paid }).eq('id', uid);
       if (upErr) logError('addStudent paid: ' + upErr.message);
 
-      closeModal();
-      await loadStudents();
+      // 4) Muvaffaqiyat — login/parol kartochkasi (nusxalash bilan)
+      const creds = (CURRENT_LANG === 'uz' ? 'Login: ' : 'Login: ') + email + '\n' +
+                    (CURRENT_LANG === 'uz' ? 'Parol: ' : 'Password: ') + pass;
+      openModal(`
+        <h3>✅ ${CURRENT_LANG === 'uz' ? "O'quvchi qo'shildi" : 'Student added'}</h3>
+        <p class="sub">${CURRENT_LANG === 'uz'
+          ? "Quyidagi ma'lumotni o'quvchiga bering — u shu bilan kiradi:"
+          : 'Give these credentials to the student — they will sign in with them:'}</p>
+        <div style="background:#0b1220;color:#e7edf7;padding:16px 18px;border-radius:12px;
+                    font-family:ui-monospace,monospace;font-size:14.5px;line-height:1.8;white-space:pre-wrap;
+                    margin-bottom:14px" id="credBox">${esc(creds)}</div>
+        <div class="form-ok" id="copied" style="display:none;margin-bottom:12px">
+          ${CURRENT_LANG === 'uz' ? 'Nusxalandi!' : 'Copied!'}
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" id="copyCreds">📋 ${CURRENT_LANG === 'uz' ? 'Nusxalash' : 'Copy'}</button>
+          <button class="btn btn-dark btn-sm" onclick="closeModal(); location.reload();">
+            ${CURRENT_LANG === 'uz' ? 'Tayyor' : 'Done'}
+          </button>
+        </div>`);
+
+      $('copyCreds').onclick = async () => {
+        try { await navigator.clipboard.writeText(creds); }
+        catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = creds; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); ta.remove();
+        }
+        $('copied').style.display = 'block';
+      };
     } catch (e) {
       err.textContent = e.message; err.style.display = 'block';
       $('asSave').disabled = false;
+      $('asSave').textContent = CURRENT_LANG === 'uz' ? "Qo'shish" : 'Add';
     }
   };
 }

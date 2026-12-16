@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initLangSwitcher();
   wireNav();
 
-  document.addEventListener('db:ready', init);
+  onDbReady(init);
   document.addEventListener('db:error', () => {
     document.body.innerHTML = '<div style="padding:40px;font-family:Poppins,sans-serif">' +
       '<h2>Supabase ulanmagan</h2><p>js/config.js faylida SUPABASE_URL va SUPABASE_ANON_KEY ni to\'ldiring.</p></div>';

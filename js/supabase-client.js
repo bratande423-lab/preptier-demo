@@ -2,6 +2,9 @@
    PAIDEIA — Supabase klienti
    Supabase JS SDK CDN'dan yuklanadi va config'dan sozlanadi.
    ============================================================ */
+window.__dbReady = false;
+window.__dbFailed = false;
+
 (function loadSupabase() {
   const s = document.createElement('script');
   s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
@@ -10,11 +13,24 @@
       PAIDEIA_CONFIG.SUPABASE_URL,
       PAIDEIA_CONFIG.SUPABASE_ANON_KEY
     );
+    window.__dbReady = true;
     document.dispatchEvent(new Event('db:ready'));
   };
-  s.onerror = () => document.dispatchEvent(new Event('db:error'));
+  s.onerror = () => {
+    window.__dbFailed = true;
+    document.dispatchEvent(new Event('db:error'));
+  };
   document.head.appendChild(s);
 })();
+
+/* Sahifa tayyor bo'lganda db:ready allaqachon kelib qolgan bo'lsa —
+   yo'qotib qolmaslik uchun shu yordamchini ishlating:
+     onDbReady(() => init());  */
+function onDbReady(fn) {
+  if (window.__dbReady) fn();
+  else if (window.__dbFailed) document.dispatchEvent(new Event('db:error'));
+  else document.addEventListener('db:ready', fn);
+}
 
 /* Yordamchi: joriy foydalanuvchi profilini olish */
 async function getProfile() {

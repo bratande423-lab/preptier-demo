@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ============================================================
      Agar allaqachon kirgan bo'lsa — avtomatik yo'naltirish
      ============================================================ */
-  document.addEventListener('db:ready', async () => {
+  onDbReady(async () => {
     const { data: { session } } = await db.auth.getSession();
     if (session) await goByRole(session.user.id);
   });
