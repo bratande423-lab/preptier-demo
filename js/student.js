@@ -169,7 +169,7 @@ function renderTests() {
 function renderResults() {
   const tb = $('resHistory');
   if (!MY_ATTEMPTS.length) {
-    tb.innerHTML = '<tr><td colspan="4" class="muted">' +
+    tb.innerHTML = '<tr><td colspan="5" class="muted">' +
       (CURRENT_LANG === 'uz' ? 'Hali natija yo\'q' : 'No results yet') + '</td></tr>';
     return;
   }
@@ -180,8 +180,82 @@ function renderResults() {
       <td>${a.score}/${a.total}</td>
       <td class="${pct >= 70 ? 'res-ok' : pct >= 40 ? '' : 'res-bad'}">${pct}%</td>
       <td class="muted">${a.finished_at ? new Date(a.finished_at).toLocaleDateString(CURRENT_LANG==='uz'?'uz-UZ':'en-US') : '—'}</td>
+      <td><button class="btn btn-soft btn-sm" data-review="${a.id}">${CURRENT_LANG==='uz'?'Xatolarni ko\'rish':'Review'}</button></td>
     </tr>`;
   }).join('');
+  tb.querySelectorAll('[data-review]').forEach(b =>
+    b.onclick = () => reviewAttempt(b.dataset.review));
+}
+
+/* ---- Overlay (modal) ---- */
+function openOverlay(html) {
+  let bg = document.getElementById('ovBg');
+  if (!bg) {
+    bg = document.createElement('div');
+    bg.id = 'ovBg'; bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal" id="ovModal" style="width:min(680px,100%)"></div>';
+    document.body.appendChild(bg);
+    bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('on'); });
+  }
+  document.getElementById('ovModal').innerHTML = html;
+  bg.classList.add('on');
+}
+function closeOverlay() { const b = document.getElementById('ovBg'); if (b) b.classList.remove('on'); }
+window.closeOverlay = closeOverlay;
+
+/* ---- Natijani tahlil qilish: to'g'ri/noto'g'ri + tushuntirish ---- */
+async function reviewAttempt(attemptId) {
+  const a = MY_ATTEMPTS.find(x => String(x.id) === String(attemptId));
+  if (!a) return;
+  const { data: qs, error } = await db.from('questions')
+    .select('*').eq('test_id', a.test_id).order('position');
+  if (error || !qs) { alert(CURRENT_LANG==='uz'?'Savollarni o\'olib bo\'lmadi':'Could not load questions'); return; }
+
+  const ans = a.answers || {};
+  const uz = CURRENT_LANG === 'uz';
+  let right = 0;
+  const rows = qs.map((q, i) => {
+    const opts = Array.isArray(q.options) ? q.options : JSON.parse(q.options || '[]');
+    const your = ans[q.id];
+    let correct, isRight, yourTxt;
+    if (!opts.length) {
+      correct = q.correct;
+      isRight = your != null && your !== '' && parseFloat(your) === parseFloat(q.correct);
+      yourTxt = your == null || your === '' ? (uz?'Javobsiz':'Unanswered') : your;
+      correct = q.correct;
+    } else {
+      correct = opts[q.correct];
+      isRight = your === q.correct;
+      yourTxt = your == null ? (uz?'Javobsiz':'Unanswered') : (opts[your] != null ? opts[your] : your);
+    }
+    if (isRight) right++;
+    return `<div style="padding:14px 0;border-bottom:1px solid #eef1f7">
+      <div style="display:flex;gap:8px;align-items:flex-start">
+        <b style="color:${isRight?'#16a34a':'#dc2626'}">${isRight?'✔':'✘'}</b>
+        <div style="flex:1">
+          <div><b>${i+1}.</b> ${esc(q.text)}</div>
+          ${opts.length ? `<div class="muted" style="margin-top:4px;font-size:13px">
+            ${opts.map((o,oi)=>`<div style="color:${oi===q.correct?'#16a34a':(oi===your&&!isRight?'#dc2626':'inherit')}">
+              ${'ABCD'[oi]}. ${esc(o)} ${oi===q.correct?'✓':''} ${oi===your&&!isRight?'(siz)' : (oi===your?'(siz)':'')}</div>`).join('')}
+          </div>` : ''}
+          <div style="margin-top:6px;font-size:13.5px">
+            ${uz?'Siz:':'You:'} <b style="color:${isRight?'#16a34a':'#dc2626'}">${esc(String(yourTxt))}</b>
+            &nbsp;·&nbsp; ${uz?'To\'g\'ri:':'Correct:'} <b style="color:#16a34a">${esc(String(correct))}</b>
+          </div>
+          ${!isRight && q.explanation ? `<div style="margin-top:8px;background:#eff6ff;border-left:3px solid #2563eb;padding:9px 12px;border-radius:8px;font-size:13.5px">
+            💡 ${esc(q.explanation)}</div>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  openOverlay(`
+    <h3>${esc(a.tests && a.tests.title || '')}</h3>
+    <p class="sub">${uz?'Natija:':'Result:'} <b>${a.score}/${a.total}</b> (${a.total?Math.round(a.score/a.total*100):0}%)</p>
+    <div style="max-height:60vh;overflow:auto">${rows}</div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-dark btn-sm" onclick="closeOverlay()">${uz?'Yopish':'Close'}</button>
+    </div>`);
 }
 
 /* ---------------- Test yuritici ---------------- */
@@ -221,19 +295,37 @@ function renderQuestion() {
 
   const opts = Array.isArray(q.options) ? q.options : JSON.parse(q.options || '[]');
   const chosen = RUN.answers[q.id];
-  $('qChoices').innerHTML = opts.map((o, i) => `
-    <label class="choice ${chosen === i ? 'sel' : ''}" data-i="${i}">
-      <span class="letter">${'ABCD'[i]}</span>
-      <span>${esc(o)}</span>
-    </label>`).join('');
 
-  $('qChoices').querySelectorAll('.choice').forEach(el => {
-    el.onclick = () => {
-      RUN.answers[q.id] = +el.dataset.i;
-      renderQuestion();
+  if (!opts.length) {
+    // Grid-in (raqamli javob) savoli
+    $('qChoices').innerHTML = `
+      <div class="field" style="max-width:260px">
+        <input type="number" step="any" id="gridIn" class="grid-in"
+          value="${chosen != null ? esc(chosen) : ''}"
+          placeholder="${CURRENT_LANG === 'uz' ? 'Javobni kiriting' : 'Enter answer'}"
+          style="width:100%;padding:12px 14px;border:1.5px solid #e6eaf2;border-radius:12px;font-size:16px">
+      </div>`;
+    const gi = $('gridIn');
+    gi.oninput = () => {
+      RUN.answers[q.id] = gi.value === '' ? null : (isNaN(parseFloat(gi.value)) ? gi.value : parseFloat(gi.value));
       renderPalette();
     };
-  });
+    gi.value = chosen != null ? chosen : '';
+  } else {
+    $('qChoices').innerHTML = opts.map((o, i) => `
+      <label class="choice ${chosen === i ? 'sel' : ''}" data-i="${i}">
+        <span class="letter">${'ABCD'[i]}</span>
+        <span>${esc(o)}</span>
+      </label>`).join('');
+
+    $('qChoices').querySelectorAll('.choice').forEach(el => {
+      el.onclick = () => {
+        RUN.answers[q.id] = +el.dataset.i;
+        renderQuestion();
+        renderPalette();
+      };
+    });
+  }
 
   $('prevQ').disabled = RUN.idx === 0;
   $('nextQ').style.display = RUN.idx === RUN.questions.length - 1 ? 'none' : '';
@@ -265,7 +357,12 @@ async function submitTest() {
 
   let score = 0;
   RUN.questions.forEach(q => {
-    if (RUN.answers[q.id] === q.correct) score++;
+    const opts = Array.isArray(q.options) ? q.options : JSON.parse(q.options || '[]');
+    const ans = RUN.answers[q.id];
+    if (!opts.length) {
+      // Grid-in: raqamni solishtiramiz
+      if (ans != null && ans !== '' && parseFloat(ans) === parseFloat(q.correct)) score++;
+    } else if (ans === q.correct) score++;
   });
 
   const { error } = await db.from('attempts').insert({

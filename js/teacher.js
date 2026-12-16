@@ -326,38 +326,86 @@ async function readTextFile(file) {
   return await file.text(); // txt, csv, md
 }
 
-/* ---- SAT PDF blok formati: Question ID / Question / Answer / A. B. C. D. ---- */
+/* ---- SAT PDF blok formati: Question ID / Question / Answer / A. B. C. D.
+        + (javob faylida) Correct Answer: X / Rationale ---- */
 function parseBlockQuestions(raw) {
   const lines = String(raw || '').replace(/\r/g, '').split('\n');
   const qs = [];
-  let state = 'none';      // none → meta → text → opts
+  let state = 'none';      // none → meta → text → opts → rationale
   let cur = null, curOpt = null;
   const flush = () => { if (cur) qs.push(cur); cur = null; curOpt = null; };
 
+  // "Correct Answer: B" yoki "Correct Answer: 14" → javobni qaytarish
+  const applyCorrect = (q, val) => {
+    const v = (val || '').trim();
+    if (/^[A-Da-d]$/.test(v)) { q.correct = 'ABCD'.indexOf(v.toUpperCase()); q.numeric = false; }
+    else if (v !== '') { const n = parseFloat(v); if (!isNaN(n)) { q.correct = n; q.numeric = true; } }
+  };
+
   for (const ln of lines) {
     const t = ln.trim();
-    if (/^Question ID:/i.test(t)) { flush(); state = 'meta'; continue; }
+    if (/^Question ID:/i.test(t)) {
+      flush();
+      cur = { qid: t.split(':')[1].trim(), text: '', options: [], correct: 0, numeric: false, explanation: '' };
+      state = 'meta'; continue;
+    }
     if (/^--\s*\d+\s+of\s+\d+\s*--$/i.test(t)) { flush(); state = 'none'; continue; }
     if (state === 'none' || state === 'meta') {
       if (/^Question$/i.test(t)) {
-        cur = { text: '', options: [], correct: 0, explanation: '' };
+        if (!cur) cur = { qid: '', text: '', options: [], correct: 0, numeric: false, explanation: '' };
         state = 'text'; continue;
       }
       continue;  // meta qatorlar (Assessment, Skill, Easy...) e'tiborsiz
     }
     if (state === 'text') {
       if (/^Answer$/i.test(t)) { state = 'opts'; curOpt = null; continue; }
+      const cm = t.match(/^Correct Answer:\s*(.*)$/i);
+      if (cm) { applyCorrect(cur, cm[1]); state = 'rationale'; continue; }
+      if (/^Rationale$/i.test(t)) { state = 'rationale'; continue; }
       if (t) cur.text = (cur.text ? cur.text + ' ' : '') + t;
       continue;
     }
     if (state === 'opts') {
+      const cm = t.match(/^Correct Answer:\s*(.*)$/i);
+      if (cm) { applyCorrect(cur, cm[1]); state = 'rationale'; continue; }
+      if (/^Rationale$/i.test(t)) { state = 'rationale'; continue; }
       const om = t.match(/^([A-Da-d])[\).]\s+(.*)$/);
       if (om) { cur.options.push(om[2].trim()); curOpt = cur.options.length - 1; continue; }
       if (t && curOpt !== null) cur.options[curOpt] = (cur.options[curOpt] + ' ' + t).trim();
+      continue;
+    }
+    if (state === 'rationale') {
+      if (t) cur.explanation = (cur.explanation ? cur.explanation + ' ' : '') + t;
     }
   }
   flush();
-  return qs.filter(q => q.text && q.options.length >= 2);
+  // Matni bor barcha savollarni qoldiramiz (rasm variantlilari ham — ustoz qo'shadi)
+  return qs.filter(q => q.text);
+}
+
+/* ---- Javoblar kalitini ajratish (alohida javoblar fayli) ---- */
+function parseAnswerKeyFromText(raw) {
+  const lines = String(raw || '').replace(/\r/g, '').split('\n');
+  const out = [];
+  let cur = null;
+  const flush = () => { if (cur) out.push(cur); cur = null; };
+  for (const ln of lines) {
+    const t = ln.trim();
+    if (/^Question ID:/i.test(t)) { flush(); cur = { qid: t.split(':')[1].trim(), correct: null, numeric: false, rationale: '' }; continue; }
+    if (/^--\s*\d+\s+of\s+\d+\s*--$/i.test(t)) { flush(); continue; }
+    if (!cur) continue;
+    const cm = t.match(/^Correct Answer:\s*(.*)$/i);
+    if (cm) {
+      const v = cm[1].trim();
+      if (/^[A-Da-d]$/.test(v)) { cur.correct = 'ABCD'.indexOf(v.toUpperCase()); cur.numeric = false; }
+      else if (v !== '') { const n = parseFloat(v); if (!isNaN(n)) { cur.correct = n; cur.numeric = true; } }
+      continue;
+    }
+    if (/^Rationale$/i.test(t)) continue;
+    if (cur.correct !== null && t) cur.rationale = (cur.rationale ? cur.rationale + ' ' : '') + t;
+  }
+  flush();
+  return out.filter(a => a.correct !== null);
 }
 
 /* ---- Matndan savollarni ajratish ---- */
@@ -500,16 +548,34 @@ function openCreateTest() {
       btn.textContent = uz ? "O'qilmoqda…" : 'Parsing…';
       try {
         const txt = await readTextFile(file);
-        const map = parseAnswersFromText(txt);
         let applied = 0;
-        w.draft.forEach((q, i) => {
-          const a = map[i + 1];
-          if (a !== undefined && a < q.options.length) { q.correct = a; applied++; }
-        });
+
+        // 1-usul: SAT formati — "Correct Answer: B" / "Rationale" (qid bo'yicha)
+        const key = parseAnswerKeyFromText(txt);
+        if (key.length) {
+          const byQid = new Map(key.filter(k => k.qid).map(k => [k.qid, k]));
+          w.draft.forEach((q, i) => {
+            const k = (q.qid && byQid.get(q.qid)) || key[i];
+            if (!k) return;
+            if (k.numeric) { q.correct = k.correct; q.numeric = true; q.options = []; }
+            else if (!q.options.length || k.correct < q.options.length) q.correct = k.correct;
+            else return;
+            if (k.rationale) q.explanation = k.rationale;
+            applied++;
+          });
+        } else {
+          // 2-usul: sodda format — "1-A, 2-C, 3-B"
+          const map = parseAnswersFromText(txt);
+          w.draft.forEach((q, i) => {
+            const a = map[i + 1];
+            if (a !== undefined && a < q.options.length) { q.correct = a; applied++; }
+          });
+        }
+
         if (!applied) {
           err.textContent = uz
-            ? "Javob topilmadi — formatga e'tibor bering: 1-A, 2-C, 3-B"
-            : 'No answers found — check the format: 1-A, 2-C, 3-B';
+            ? "Javob topilmadi — 'Correct Answer: B' yoki '1-A, 2-C' formatida bo'lsin"
+            : 'No answers found — use "Correct Answer: B" or "1-A, 2-C" format';
           err.style.display = 'block';
           btn.disabled = false;
           btn.textContent = uz ? "Javoblarni qo'llash" : 'Apply answers';
@@ -551,22 +617,37 @@ function openCreateTest() {
           (uz ? "Savol yo'q — fayl yuklang yoki qo'shing." : 'No questions — upload a file or add one.') + '</p>';
         return;
       }
-      list.innerHTML = w.draft.map((q, i) => `
+      // Rasm variantli savollar (0 variant) — 4 ta bo'sh input ochamiz
+      w.draft.forEach(q => {
+        if (!q.numeric && q.options.length === 0) q.options = ['', '', '', ''];
+      });
+      list.innerHTML = w.draft.map((q, i) => {
+        const imgWarn = !q.numeric && q.options.length && q.options.every(o => !o.trim());
+        return `
         <div class="q-editor" data-i="${i}">
           <b>${uz ? 'Savol' : 'Question'} ${i + 1}</b>
           <div class="field" style="margin-top:8px">
             <input type="text" class="q-text" value="${esc(q.text)}" placeholder="${uz ? 'Savol matni...' : 'Question text...'}">
           </div>
-          ${q.options.map((o, oi) => `
+          ${q.numeric ? `
+            <div class="field" style="margin-top:6px">
+              <label>${uz ? "To'g'ri javob (raqam)" : 'Correct answer (number)'}</label>
+              <input type="number" step="any" class="q-num" value="${esc(q.correct)}">
+            </div>` : `
+            ${imgWarn ? `<div class="code-lock" style="margin:6px 0 8px">⚠ ${uz
+              ? "Variantlar matni o'qilmadi (rasmda) — qo'lda kiriting, aks holda savol tashlanadi."
+              : "Option text wasn't readable (image) — type it manually, otherwise this question is skipped."}</div>` : ''}
+            ${q.options.map((o, oi) => `
             <div class="opt-row">
               <input type="radio" name="wcorr${i}" class="q-corr" value="${oi}" ${q.correct === oi ? 'checked' : ''} title="${uz ? "To'g'ri javob" : 'Correct'}">
               <input type="text" class="q-opt" data-oi="${oi}" value="${esc(o)}" placeholder="${'ABCD'[oi]}) ...">
-            </div>`).join('')}
+            </div>`).join('')}`}
           <div class="field" style="margin-top:6px">
-            <input type="text" class="q-exp" value="${esc(q.explanation || '')}" placeholder="${uz ? 'Izoh (ixtiyoriy)' : 'Explanation (optional)'}">
+            <input type="text" class="q-exp" value="${esc(q.explanation || '')}" placeholder="${uz ? 'Tushuntirish — nima uchun (ixtiyoriy)' : 'Explanation — why (optional)'}">
           </div>
           <button class="btn btn-outline btn-sm q-del">${uz ? "O'chirish" : 'Delete'}</button>
-        </div>`).join('');
+        </div>`;
+      }).join('');
 
       list.querySelectorAll('.q-editor').forEach(box => {
         const i = +box.dataset.i;
@@ -575,6 +656,9 @@ function openCreateTest() {
           inp.oninput = e => w.draft[i].options[+e.target.dataset.oi] = e.target.value);
         box.querySelectorAll('.q-corr').forEach(r =>
           r.onchange = e => w.draft[i].correct = +e.target.value);
+        const numInp = box.querySelector('.q-num');
+        numInp && (numInp.oninput = e =>
+          w.draft[i].correct = e.target.value === '' ? '' : parseFloat(e.target.value));
         const exp = box.querySelector('.q-exp');
         exp && (exp.oninput = e => w.draft[i].explanation = e.target.value);
         box.querySelector('.q-del').onclick = () => { w.draft.splice(i, 1); renderQs(); };
@@ -583,7 +667,7 @@ function openCreateTest() {
     renderQs();
 
     $('qAdd').onclick = () => {
-      w.draft.push({ text: '', options: ['', '', '', ''], correct: 0, explanation: '' });
+      w.draft.push({ text: '', options: ['', '', '', ''], correct: 0, numeric: false, explanation: '' });
       renderQs();
       const list = $('qList'); list.scrollTop = list.scrollHeight;
     };
@@ -591,7 +675,8 @@ function openCreateTest() {
 
     $('wSave').onclick = async () => {
       const err = $('qErr'); err.style.display = 'none';
-      const valid = w.draft.filter(q => q.text.trim() && q.options.some(o => o.trim()));
+      const valid = w.draft.filter(q => q.text.trim() &&
+        (q.options.some(o => o.trim()) || (q.numeric && q.correct !== '' && q.correct != null)));
       if (!valid.length) {
         err.textContent = uz ? "Kamida bitta to'liq savol kiriting" : 'Enter at least one complete question';
         err.style.display = 'block'; return;
@@ -602,13 +687,19 @@ function openCreateTest() {
           title: w.title, time_limit: w.time, description: w.desc, created_by: ME.user.id
         }).select().single();
         if (error) throw error;
-        const rows = valid.map((q, i) => ({
-          test_id: data.id, position: i + 1,
-          text: q.text.trim(),
-          options: q.options.map(o => o.trim()).filter((o, oi) => o || oi <= q.correct),
-          correct: Math.min(q.correct, q.options.length - 1),
-          explanation: (q.explanation || '').trim()
-        }));
+        const rows = valid.map((q, i) => {
+          const base = {
+            test_id: data.id, position: i + 1,
+            text: q.text.trim(),
+            explanation: (q.explanation || '').trim()
+          };
+          if (q.numeric) return { ...base, options: [], correct: Number(q.correct) || 0 };
+          return {
+            ...base,
+            options: q.options.map(o => o.trim()).filter((o, oi) => o || oi <= q.correct),
+            correct: Math.min(q.correct, q.options.length - 1)
+          };
+        });
         const { error: insErr } = await db.from('questions').insert(rows);
         if (insErr) throw insErr;
         closeModal();
