@@ -37,6 +37,7 @@
     <button class="nav-item on" data-view="home"><span class="nav-ico">▦</span> <span data-i18n="t.dashboard">Boshqaruv</span></button>
     <button class="nav-item" data-view="students"><span class="nav-ico">👥</span> <span data-i18n="t.students">O'quvchilar</span></button>
     <button class="nav-item" data-view="tests"><span class="nav-ico">✎</span> <span data-i18n="t.tests">Testlar</span></button>
+    <button class="nav-item" data-view="vocab"><span class="nav-ico">📚</span> <span data-i18n="t.vocab">Lug'at</span></button>
     <button class="nav-item" data-view="stats"><span class="nav-ico">📈</span> <span data-i18n="t.stats">Statistika</span></button>
     <div class="side-label" data-i18n="side.account">Hisob</div>
     <div class="lang-switch" style="padding:0 14px 10px">
@@ -146,6 +147,16 @@
           <button class="btn btn-dark btn-sm" id="newTestBtn">＋ <span data-i18n="t.addtest">Test yaratish</span></button>
         </div>
         <div class="grid-3" id="testGrid" style="margin-top:16px"><div class="muted">…</div></div>
+      </section>
+
+      <!-- ===== VOCAB (LUG'AT) ===== -->
+      <section data-view="vocab" class="hidden">
+        <div class="row-between">
+          <div><h3 style="font-size:20px" data-i18n="t.vocab">Lug'at</h3>
+            <p style="font-size:14px;color:#7b879c" data-i18n="t.vocab.sub">So'z to'plamlarini yarating — o'quvchilar bular bilan mashq qiladi.</p></div>
+          <button class="btn btn-dark btn-sm" id="newVocabBtn">＋ <span data-i18n="t.vocab.new">To'plam yaratish</span></button>
+        </div>
+        <div class="grid-3" id="vocabGrid" style="margin-top:16px"><div class="muted">…</div></div>
       </section>
 
       <!-- ===== STATS ===== -->

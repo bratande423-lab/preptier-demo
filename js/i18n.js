@@ -186,6 +186,13 @@ const I18N = {
     's.submit': "Yakunlash",
     's.next': "Keyingi",
     's.prev': "Oldingi",
+
+    // ---- Lug'at (vocab) ----
+    't.vocab': "Lug'at",
+    't.vocab.sub': "So'z to'plamlarini yarating — o'quvchilar bular bilan mashq qiladi.",
+    't.vocab.new': "To'plam yaratish",
+    's.vocab': "Lug'at",
+    's.vocab.sub': "So'zlarni mashq qiling — kartochkalar yoki test ko'rinishida.",
   },
 
   en: {
@@ -370,6 +377,13 @@ const I18N = {
     's.submit': "Submit",
     's.next': "Next",
     's.prev': "Previous",
+
+    // ---- Vocabulary ----
+    't.vocab': "Vocabulary",
+    't.vocab.sub': "Create word lists — students practice with them.",
+    't.vocab.new': "New list",
+    's.vocab': "Vocabulary",
+    's.vocab.sub': "Practice your words — as flashcards or a quiz.",
   }
 };
 

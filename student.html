@@ -37,6 +37,7 @@
     <button class="nav-item on" data-view="home"><span class="nav-ico">▦</span> <span data-i18n="s.dashboard">Boshqaruv</span></button>
     <button class="nav-item" data-view="tests"><span class="nav-ico">✎</span> <span data-i18n="s.tests">Mening testlarim</span></button>
     <button class="nav-item" data-view="results"><span class="nav-ico">📊</span> <span data-i18n="s.results">Natijalarim</span></button>
+    <button class="nav-item" data-view="vocab"><span class="nav-ico">📚</span> <span data-i18n="s.vocab">Lug'at</span></button>
     <div class="side-label" data-i18n="side.account">Hisob</div>
     <div class="lang-switch" style="padding:0 14px 10px">
       <button data-lang-btn="uz">UZ</button><button data-lang-btn="en">EN</button>
@@ -145,6 +146,16 @@
             </table>
           </div>
         </div>
+      </section>
+
+      <!-- ===== VOCAB (LUG'AT) ===== -->
+      <section data-view="vocab" class="hidden">
+        <div class="row-between">
+          <div><h3 style="font-size:20px" data-i18n="s.vocab">Lug'at</h3>
+            <p style="font-size:14px;color:#7b879c" data-i18n="s.vocab.sub">So'zlarni mashq qiling — kartochkalar yoki test ko'rinishida.</p></div>
+        </div>
+        <div id="vLists" class="grid-3" style="margin-top:16px"><div class="muted">…</div></div>
+        <div id="vPractice" style="display:none;margin-top:16px"></div>
       </section>
 
     </main>

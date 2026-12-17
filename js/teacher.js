@@ -9,6 +9,68 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* ---- Rasm yordamchilari: savol/variant rasmlari ----
+   Variantlar yoki oddiy string ("matn") yoki {t: matn, i: rasmURL} bo'lishi mumkin. */
+const optText = o => typeof o === 'string' ? o : (o && o.t) || '';
+const optImg  = o => typeof o === 'string' ? '' : (o && o.i) || '';
+const serOpt  = o => { const i = optImg(o); return i ? { t: optText(o), i } : optText(o); };
+
+/* Saqlash uchun variantlar: bo'sh (matni ham rasm ham yo'q) variantlar
+   tashlanadi, lekin TO'G'RI javob har doim qoladi va indeksi moslanadi.
+   Savol o'zi hech qachon tashlanmaydi. */
+function buildOptions(q) {
+  const opts = q.options || [];
+  if (!opts.length) return { options: [], correct: 0 };
+  const c = Math.min(Number(q.correct) || 0, opts.length - 1);
+  const hasContent = opts.some(o => optText(o).trim() || optImg(o));
+  // Hech bir variantda kontent yo'q bo'lsa — strukturani saqlaymiz
+  // (ustoz qo'lda to'ldiradi; savol tashlanmaydi)
+  if (!hasContent) return { options: opts.map(serOpt), correct: c };
+  const kept = opts.map((o, oi) => oi)
+    .filter(oi => optText(opts[oi]).trim() || optImg(opts[oi]) || oi === c);
+  return {
+    options: kept.map(oi => serOpt(opts[oi])),
+    correct: Math.max(0, kept.indexOf(c))
+  };
+}
+
+/* Rasmni siqib (maks. 1400px, JPEG) qaytaradi — Storage'da joy tejaydi */
+async function compressImage(file) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1400 / img.width);
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  img.close && img.close();
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+  return blob || file;
+}
+
+/* Rasmni Supabase Storage (qimages)ga yuklab, public URL qaytaradi */
+async function uploadQImage(file) {
+  if (!file) throw new Error(CURRENT_LANG === 'uz' ? 'Fayl tanlanmagan' : 'No file selected');
+  if (file.type && file.type.indexOf('image/') !== 0)
+    throw new Error(CURRENT_LANG === 'uz' ? 'Faqat rasm fayli yuklang' : 'Upload an image file only');
+  let blob = file;
+  try { blob = await compressImage(file); } catch (e) { blob = file; }
+  const ext = blob === file ? ((file.name.match(/\.[A-Za-z0-9]+$/) || ['.png'])[0]) : '.jpg';
+  const path = 'q/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
+  const { error } = await db.storage.from('qimages').upload(path, blob, { upsert: false });
+  if (error) throw error;
+  const { data } = db.storage.from('qimages').getPublicUrl(path);
+  return data.publicUrl;
+}
+
+/* questions.image_url ustuni bormi? (SQL migration ishga tushirilmagan bo'lsa — yo'q) */
+let __imgCol = null;
+async function hasImageColumn() {
+  if (__imgCol === null) {
+    const { error } = await db.from('questions').select('image_url').limit(1);
+    __imgCol = !error;
+  }
+  return __imgCol;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initLangSwitcher();
   wireNav();
@@ -63,6 +125,7 @@ function showView(name) {
   const btn = document.querySelector('.nav-item[data-view="' + name + '"]');
   $('viewTitle').textContent = btn ? btn.textContent.trim() : name;
   if (name === 'stats') refreshLive();
+  if (name === 'vocab') loadVocab();
 }
 
 function wireButtons() {
@@ -71,6 +134,7 @@ function wireButtons() {
   ['newTestBtn', 'newTestBtn2', 'qaTest'].forEach(id =>
     $(id) && ($(id).onclick = openCreateTest));
   $('qaAssign') && ($('qaAssign').onclick = () => { showView('tests'); openAssignPicker(); });
+  $('newVocabBtn') && ($('newVocabBtn').onclick = openNewVocab);
 }
 
 /* ---------------- O'quvchilar ---------------- */
@@ -458,8 +522,9 @@ function parseQuestionsFromText(raw) {
       else cur.options[cur.options.length - 1] += ' ' + ln.trim();
     }
   }
-  // Faqat kamida 2 variantli savollarni qoldiramiz
-  return qs.filter(q => q.text && q.options.length >= 2);
+  // Savollarni TASHLAMAYMIZ (cheksiz son): matni bor har bir savol qoladi —
+  // variantlari rasmda bo'lsa ham, ustoz keyin qo'shadi
+  return qs.filter(q => q.text && (q.options.length >= 1 || q.text.length >= 8));
 }
 
 /* ---- Javoblar kalitini ajratish: "1-A, 2. C, 3) B" ---- */
@@ -473,6 +538,64 @@ function parseAnswersFromText(raw) {
     if (num > 0 && idx >= 0 && map[num] === undefined) map[num] = idx;
   }
   return map;
+}
+
+/* ---- q-editor ichidagi rasm tugmalari (savol rasmi + variant rasmlari) ---- */
+const MIG_MSG = () => CURRENT_LANG === 'uz'
+  ? "Rasm uchun avval Supabase SQL Editor'da supabase/migration_002_images_vocab.sql faylini bir marta ishga tushiring."
+  : 'For images, first run supabase/migration_002_images_vocab.sql once in the Supabase SQL Editor.';
+
+/* Rasm yuklashdan oldin: image_url ustuni + qimages bucket bormi? */
+async function imgReady() {
+  if (!await hasImageColumn()) { alert(MIG_MSG()); return false; }
+  const { data, error } = await db.storage.from('qimages').list('', { limit: 1 });
+  if (error || data === null) { alert(MIG_MSG()); return false; }
+  return true;
+}
+
+function wireImgControls(box, getQ, render) {
+  const qFile = box.querySelector('.q-img-file');
+  if (qFile) qFile.onchange = async () => {
+    const f = qFile.files[0]; if (!f) return;
+    qFile.disabled = true;
+    try { if (await imgReady()) getQ().image = await uploadQImage(f); render(); }
+    catch (e) { alert((CURRENT_LANG === 'uz' ? 'Rasm yuklashda xato: ' : 'Image upload error: ') + e.message); }
+    qFile.disabled = false; qFile.value = '';
+  };
+  const qDel = box.querySelector('.q-img-del');
+  if (qDel) qDel.onclick = () => { getQ().image = ''; render(); };
+
+  box.querySelectorAll('.opt-img-btn').forEach(btn => {
+    const oi = +btn.dataset.oi;
+    btn.onclick = () => {
+      const inp = box.querySelector('.opt-img-file[data-oi="' + oi + '"]');
+      inp && inp.click();
+    };
+  });
+  box.querySelectorAll('.opt-img-file').forEach(inp => {
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return;
+      const oi = +inp.dataset.oi;
+      inp.disabled = true;
+      try {
+        if (await imgReady()) {
+          const url = await uploadQImage(f);
+          const arr = getQ().options;
+          arr[oi] = typeof arr[oi] === 'string' ? { t: arr[oi], i: url } : { ...arr[oi], i: url };
+        }
+        render();
+      } catch (e) { alert((CURRENT_LANG === 'uz' ? 'Rasm yuklashda xato: ' : 'Image upload error: ') + e.message); }
+      inp.disabled = false; inp.value = '';
+    };
+  });
+  box.querySelectorAll('.opt-img-del').forEach(btn => {
+    const oi = +btn.dataset.oi;
+    btn.onclick = () => {
+      const arr = getQ().options, cur = arr[oi];
+      arr[oi] = typeof cur === 'string' ? cur : { ...cur, i: '' };
+      render();
+    };
+  });
 }
 
 function openCreateTest() {
@@ -639,12 +762,21 @@ function openCreateTest() {
         if (!q.numeric && q.options.length === 0) q.options = ['', '', '', ''];
       });
       list.innerHTML = w.draft.map((q, i) => {
-        const imgWarn = !q.numeric && q.options.length && q.options.every(o => !o.trim());
+        const imgWarn = !q.numeric && q.options.length &&
+          q.options.every(o => !optText(o).trim() && !optImg(o));
         return `
         <div class="q-editor" data-i="${i}">
           <b>${uz ? 'Savol' : 'Question'} ${i + 1}</b>
           <div class="field" style="margin-top:8px">
             <input type="text" class="q-text" value="${esc(q.text)}" placeholder="${uz ? 'Savol matni...' : 'Question text...'}">
+          </div>
+          <div class="field" style="margin-top:6px">
+            <label>${uz ? 'Savol rasmi (ixtiyoriy — grafik, shakl, misol rasmi)' : 'Question image (optional — graph, figure, diagram)'}</label>
+            <div class="img-row">
+              ${q.image ? `<img class="q-thumb" src="${esc(q.image)}" alt="">` : ''}
+              <input type="file" accept="image/*" class="q-img-file" style="font-size:12.5px">
+              ${q.image ? `<button type="button" class="btn btn-outline btn-sm q-img-del">🗑</button>` : ''}
+            </div>
           </div>
           ${q.numeric ? `
             <div class="field" style="margin-top:6px">
@@ -652,12 +784,16 @@ function openCreateTest() {
               <input type="number" step="any" class="q-num" value="${esc(q.correct)}">
             </div>` : `
             ${imgWarn ? `<div class="code-lock" style="margin:6px 0 8px">⚠ ${uz
-              ? "Variantlar matni o'qilmadi (rasmda) — qo'lda kiriting, aks holda savol tashlanadi."
-              : "Option text wasn't readable (image) — type it manually, otherwise this question is skipped."}</div>` : ''}
+              ? "Variantlar matni o'qilmadi (rasmda) — qo'lda kiriting yoki variantga rasm qo'shing. Savol TASHLANMAYDI."
+              : "Option text wasn't readable (image) — type it manually or add option images. The question is NOT skipped."}</div>` : ''}
             ${q.options.map((o, oi) => `
             <div class="opt-row">
               <input type="radio" name="wcorr${i}" class="q-corr" value="${oi}" ${q.correct === oi ? 'checked' : ''} title="${uz ? "To'g'ri javob" : 'Correct'}">
-              <input type="text" class="q-opt" data-oi="${oi}" value="${esc(o)}" placeholder="${'ABCD'[oi]}) ...">
+              <input type="text" class="q-opt" data-oi="${oi}" value="${esc(optText(o))}" placeholder="${'ABCD'[oi]}) ...">
+              <button type="button" class="btn btn-soft btn-sm opt-img-btn" data-oi="${oi}" title="${uz ? 'Variant rasmı' : 'Option image'}">🖼</button>
+              <input type="file" accept="image/*" class="opt-img-file" data-oi="${oi}" style="display:none">
+              ${optImg(o) ? `<img class="opt-thumb" src="${esc(optImg(o))}" alt="">
+              <button type="button" class="btn btn-outline btn-sm opt-img-del" data-oi="${oi}">🗑</button>` : ''}
             </div>`).join('')}`}
           <div class="field" style="margin-top:6px">
             <input type="text" class="q-exp" value="${esc(q.explanation || '')}" placeholder="${uz ? 'Tushuntirish — nima uchun (ixtiyoriy)' : 'Explanation — why (optional)'}">
@@ -670,7 +806,11 @@ function openCreateTest() {
         const i = +box.dataset.i;
         box.querySelector('.q-text').oninput = e => w.draft[i].text = e.target.value;
         box.querySelectorAll('.q-opt').forEach(inp =>
-          inp.oninput = e => w.draft[i].options[+e.target.dataset.oi] = e.target.value);
+          inp.oninput = e => {
+            // Variant matni yozilsa, uning rasm saqlanadi
+            const oi = +inp.dataset.oi, o = w.draft[i].options[oi];
+            w.draft[i].options[oi] = typeof o === 'string' ? e.target.value : { ...o, t: e.target.value };
+          });
         box.querySelectorAll('.q-corr').forEach(r =>
           r.onchange = e => w.draft[i].correct = +e.target.value);
         const numInp = box.querySelector('.q-num');
@@ -679,12 +819,13 @@ function openCreateTest() {
         const exp = box.querySelector('.q-exp');
         exp && (exp.oninput = e => w.draft[i].explanation = e.target.value);
         box.querySelector('.q-del').onclick = () => { w.draft.splice(i, 1); renderQs(); };
+        wireImgControls(box, () => w.draft[i], renderQs);
       });
     };
     renderQs();
 
     $('qAdd').onclick = () => {
-      w.draft.push({ text: '', options: ['', '', '', ''], correct: 0, numeric: false, explanation: '' });
+      w.draft.push({ text: '', options: ['', '', '', ''], correct: 0, numeric: false, image: '', explanation: '' });
       renderQs();
       const list = $('qList'); list.scrollTop = list.scrollHeight;
     };
@@ -692,10 +833,26 @@ function openCreateTest() {
 
     $('wSave').onclick = async () => {
       const err = $('qErr'); err.style.display = 'none';
+      // Savollar CHEKSIZ — matni bor HAR BIR savol saqlanadi (tashlanmaydi)
       const valid = w.draft.filter(q => q.text.trim() &&
-        (q.options.some(o => o.trim()) || (q.numeric && q.correct !== '' && q.correct != null)));
+        (q.numeric ? (q.correct !== '' && q.correct != null) : q.options.length >= 1 || !!q.image));
       if (!valid.length) {
         err.textContent = uz ? "Kamida bitta to'liq savol kiriting" : 'Enter at least one complete question';
+        err.style.display = 'block'; return;
+      }
+      // Rasm ishlatilgan bo'lsa — image_url ustuni borligini tekshiramiz
+      const withImg = valid.some(q => q.image);
+      // Bo'sh variantli savollar (rasmdan o'qilmagan) — ustozga so'raymiz
+      const blanks = valid.filter(q => !q.numeric && !q.image &&
+        !q.options.some(o => optText(o).trim() || optImg(o))).length;
+      if (blanks && !confirm(uz
+        ? `${blanks} ta savolda variantlar bo'sh (rasmdan o'qilmagan). Shunday saqlansinmi? Keyin tahrirlashda to'ldirasiz.`
+        : `${blanks} question(s) have empty options (unreadable from image). Save anyway? You can fill them in when editing.`)) return;
+      const imgCol = withImg ? await hasImageColumn() : false;
+      if (withImg && !imgCol) {
+        err.textContent = uz
+          ? "Rasm saqlanishi uchun avval Supabase SQL Editor'da supabase/migration_002_images_vocab.sql faylini ishga tushiring (questions.image_url ustuni yo'q)."
+          : 'To save images, first run supabase/migration_002_images_vocab.sql in the Supabase SQL Editor (questions.image_url column is missing).';
         err.style.display = 'block'; return;
       }
       $('wSave').disabled = true;
@@ -708,13 +865,16 @@ function openCreateTest() {
           const base = {
             test_id: data.id, position: i + 1,
             text: q.text.trim(),
-            explanation: (q.explanation || '').trim()
+            explanation: (q.explanation || '').trim(),
+            ...(imgCol ? { image_url: q.image || '' } : {})
           };
           if (q.numeric) return { ...base, options: [], correct: Number(q.correct) || 0 };
+          const ob = buildOptions(q);
           return {
             ...base,
-            options: q.options.map(o => o.trim()).filter((o, oi) => o || oi <= q.correct),
-            correct: Math.min(q.correct, q.options.length - 1)
+            // Barcha variantlar saqlanadi: matn ham, rasm ham yo'qotilmaydi
+            options: ob.options,
+            correct: ob.correct
           };
         });
         const { error: insErr } = await db.from('questions').insert(rows);
@@ -762,60 +922,108 @@ async function openQuestionEditor(testId) {
     </div>
     <div class="form-err" id="qErr"></div>`);
 
-  let draft = qs.map(q => ({
-    id: q.id, text: q.text,
-    options: Array.isArray(q.options) ? q.options : JSON.parse(q.options || '[]'),
-    correct: q.correct, explanation: q.explanation || ''
-  }));
+  let draft = qs.map(q => {
+    const opts = Array.isArray(q.options) ? q.options : JSON.parse(q.options || '[]');
+    // Variantlari yo'q savol = raqamli (grid-in) savol
+    const numeric = !opts.length;
+    return {
+      id: q.id, text: q.text, options: opts, numeric,
+      correct: q.correct, image: q.image_url || '',
+      explanation: q.explanation || ''
+    };
+  });
 
   const renderQs = () => {
+    const uz = CURRENT_LANG === 'uz';
     const list = $('qList');
     if (!draft.length) {
-      list.innerHTML = '<p class="muted">' + (CURRENT_LANG==='uz'?'Savol yo\'q — qo\'shing.':'No questions — add one.') + '</p>';
+      list.innerHTML = '<p class="muted">' + (uz?'Savol yo\'q — qo\'shing.':'No questions — add one.') + '</p>';
       return;
     }
     list.innerHTML = draft.map((q, i) => `
       <div class="q-editor" data-i="${i}">
-        <b>${CURRENT_LANG==='uz'?'Savol':'Question'} ${i + 1}</b>
+        <b>${uz?'Savol':'Question'} ${i + 1}</b>
         <div class="field" style="margin-top:8px">
-          <input type="text" class="q-text" value="${esc(q.text)}" placeholder="${CURRENT_LANG==='uz'?'Savol matni...':'Question text...'}">
+          <input type="text" class="q-text" value="${esc(q.text)}" placeholder="${uz?'Savol matni...':'Question text...'}">
         </div>
-        ${q.options.map((o, oi) => `
-          <div class="opt-row">
-            <input type="radio" name="corr${i}" class="q-corr" value="${oi}" ${q.correct === oi ? 'checked' : ''} title="${CURRENT_LANG==='uz'?'To\'g\'ri javob':'Correct'}">
-            <input type="text" class="q-opt" data-oi="${oi}" value="${esc(o)}" placeholder="${'ABCD'[oi]}) ...">
-          </div>`).join('')}
         <div class="field" style="margin-top:6px">
-          <input type="text" class="q-exp" value="${esc(q.explanation)}" placeholder="${CURRENT_LANG==='uz'?'Izoh (ixtiyoriy)':'Explanation (optional)'}">
+          <label>${uz ? 'Savol rasmi (ixtiyoriy — grafik, shakl, misol rasmi)' : 'Question image (optional — graph, figure, diagram)'}</label>
+          <div class="img-row">
+            ${q.image ? `<img class="q-thumb" src="${esc(q.image)}" alt="">` : ''}
+            <input type="file" accept="image/*" class="q-img-file" style="font-size:12.5px">
+            ${q.image ? `<button type="button" class="btn btn-outline btn-sm q-img-del">🗑</button>` : ''}
+          </div>
         </div>
-        <button class="btn btn-outline btn-sm q-del">${CURRENT_LANG==='uz'?'O\'chirish':'Delete'}</button>
+        ${q.numeric ? `
+          <div class="field" style="margin-top:6px">
+            <label>${uz?"To'g'ri javob (raqam)":'Correct answer (number)'}</label>
+            <input type="number" step="any" class="q-num" value="${esc(q.correct)}">
+          </div>` : `
+          ${q.options.map((o, oi) => `
+          <div class="opt-row">
+            <input type="radio" name="corr${i}" class="q-corr" value="${oi}" ${q.correct === oi ? 'checked' : ''} title="${uz?'To\'g\'ri javob':'Correct'}">
+            <input type="text" class="q-opt" data-oi="${oi}" value="${esc(optText(o))}" placeholder="${'ABCD'[oi]}) ...">
+            <button type="button" class="btn btn-soft btn-sm opt-img-btn" data-oi="${oi}" title="${uz ? 'Variant rasmı' : 'Option image'}">🖼</button>
+            <input type="file" accept="image/*" class="opt-img-file" data-oi="${oi}" style="display:none">
+            ${optImg(o) ? `<img class="opt-thumb" src="${esc(optImg(o))}" alt="">
+            <button type="button" class="btn btn-outline btn-sm opt-img-del" data-oi="${oi}">🗑</button>` : ''}
+          </div>`).join('')}`}
+        <div class="field" style="margin-top:6px">
+          <input type="text" class="q-exp" value="${esc(q.explanation)}" placeholder="${uz?'Izoh (ixtiyoriy)':'Explanation (optional)'}">
+        </div>
+        <button class="btn btn-outline btn-sm q-del">${uz?'O\'chirish':'Delete'}</button>
       </div>`).join('');
 
     list.querySelectorAll('.q-editor').forEach(box => {
       const i = +box.dataset.i;
       box.querySelector('.q-text').oninput = e => draft[i].text = e.target.value;
       box.querySelectorAll('.q-opt').forEach(inp =>
-        inp.oninput = e => draft[i].options[+e.target.dataset.oi] = e.target.value);
+        inp.oninput = e => {
+          // Variant matni yozilsa, uning rasm saqlanadi
+          const oi = +inp.dataset.oi, o = draft[i].options[oi];
+          draft[i].options[oi] = typeof o === 'string' ? e.target.value : { ...o, t: e.target.value };
+        });
       box.querySelectorAll('.q-corr').forEach(r =>
         r.onchange = e => draft[i].correct = +e.target.value);
+      const numInp = box.querySelector('.q-num');
+      numInp && (numInp.oninput = e =>
+        draft[i].correct = e.target.value === '' ? '' : parseFloat(e.target.value));
       const exp = box.querySelector('.q-exp');
       exp && (exp.oninput = e => draft[i].explanation = e.target.value);
       box.querySelector('.q-del').onclick = () => { draft.splice(i, 1); renderQs(); };
+      wireImgControls(box, () => draft[i], renderQs);
     });
   };
   renderQs();
 
   $('qAdd').onclick = () => {
-    draft.push({ id: null, text: '', options: ['', '', '', ''], correct: 0, explanation: '' });
+    draft.push({ id: null, text: '', options: ['', '', '', ''], numeric: false, correct: 0, image: '', explanation: '' });
     renderQs();
     const list = $('qList'); list.scrollTop = list.scrollHeight;
   };
 
   $('qSave').onclick = async () => {
     const err = $('qErr'); err.style.display = 'none';
-    const valid = draft.filter(q => q.text.trim() && q.options.some(o => o.trim()));
+    // Savollar CHEKSIZ — matni bor HAR BIR savol saqlanadi
+    const valid = draft.filter(q => q.text.trim() &&
+      (q.numeric ? (q.correct !== '' && q.correct != null) : q.options.length >= 1 || !!q.image));
     if (!valid.length) {
       err.textContent = CURRENT_LANG === 'uz' ? "Kamida bitta to'liq savol kiriting" : 'Enter at least one complete question';
+      err.style.display = 'block'; return;
+    }
+    // Rasm ishlatilgan bo'lsa — image_url ustuni borligini tekshiramiz (o'chirishdan OLDIN!)
+    const withImg = valid.some(q => q.image);
+    // Bo'sh variantli savollar (rasmdan o'qilmagan) — ustozga so'raymiz
+    const blanks = valid.filter(q => !q.numeric && !q.image &&
+      !q.options.some(o => optText(o).trim() || optImg(o))).length;
+    if (blanks && !confirm(CURRENT_LANG === 'uz'
+      ? `${blanks} ta savolda variantlar bo'sh (rasmdan o'qilmagan). Shunday saqlansinmi?`
+      : `${blanks} question(s) have empty options (unreadable from image). Save anyway?`)) return;
+    const imgCol = withImg ? await hasImageColumn() : false;
+    if (withImg && !imgCol) {
+      err.textContent = CURRENT_LANG === 'uz'
+        ? "Rasm saqlanishi uchun avval Supabase SQL Editor'da supabase/migration_002_images_vocab.sql faylini ishga tushiring (questions.image_url ustuni yo'q)."
+        : 'To save images, first run supabase/migration_002_images_vocab.sql in the Supabase SQL Editor (questions.image_url column is missing).';
       err.style.display = 'block'; return;
     }
     $('qSave').disabled = true;
@@ -823,13 +1031,23 @@ async function openQuestionEditor(testId) {
       // Eski savollarni o'chirib, yangisini yozish (sodda va ishonchli)
       const { error: delErr } = await db.from('questions').delete().eq('test_id', testId);
       if (delErr) throw delErr;
-      const rows = valid.map((q, i) => ({
-        test_id: testId, position: i + 1,
-        text: q.text.trim(),
-        options: q.options.map(o => o.trim()).filter((o, oi) => o || oi <= q.correct),
-        correct: Math.min(q.correct, q.options.length - 1),
-        explanation: (q.explanation || '').trim()
-      }));
+      const rows = valid.map((q, i) => {
+        const base = {
+          test_id: testId, position: i + 1,
+          text: q.text.trim(),
+          explanation: (q.explanation || '').trim(),
+          ...(imgCol ? { image_url: q.image || '' } : {})
+        };
+        // Raqamli (grid-in) savol — variantlari yo'q
+        if (q.numeric) return { ...base, options: [], correct: Number(q.correct) || 0 };
+        // Barcha variantlar saqlanadi: matn ham, rasm ham yo'qotilmaydi
+        const ob = buildOptions(q);
+        return {
+          ...base,
+          options: ob.options,
+          correct: ob.correct
+        };
+      });
       const { error: insErr } = await db.from('questions').insert(rows);
       if (insErr) throw insErr;
       closeModal();
@@ -896,6 +1114,195 @@ async function openAssign(testId) {
       const err = $('asgErr'); err.textContent = e.message; err.style.display = 'block';
       $('asgSave').disabled = false;
     }
+  };
+}
+
+/* ---------------- Lug'at (vocab): ustoz tomoni ---------------- */
+let VOCAB_LISTS = [];
+let __vocabOK = null;
+
+async function vocabReady() {
+  if (__vocabOK === null) {
+    const { error } = await db.from('vocab_lists').select('id').limit(1);
+    __vocabOK = !error;
+  }
+  return __vocabOK;
+}
+
+async function loadVocab() {
+  const uz = CURRENT_LANG === 'uz';
+  const g = $('vocabGrid');
+  if (!g) return;
+  if (!await vocabReady()) {
+    g.innerHTML = `<div class="code-lock">⚠ ${uz
+      ? "Lug'at jadvallari hali yaratilmagan — Supabase Dashboard → SQL Editor'da <b>supabase/migration_002_images_vocab.sql</b> faylini bir marta ishga tushiring."
+      : 'Vocabulary tables are missing — run <b>supabase/migration_002_images_vocab.sql</b> once in the Supabase Dashboard → SQL Editor.'}</div>`;
+    return;
+  }
+  const { data: lists, error } = await db.from('vocab_lists')
+    .select('*').order('created_at', { ascending: false });
+  if (error) return logError('loadVocab: ' + error.message);
+  const { data: wrows } = await db.from('vocab_words').select('list_id');
+  const counts = {};
+  (wrows || []).forEach(w => counts[w.list_id] = (counts[w.list_id] || 0) + 1);
+  VOCAB_LISTS = lists || [];
+  renderVocab(counts);
+}
+
+function renderVocab(counts) {
+  const uz = CURRENT_LANG === 'uz';
+  const g = $('vocabGrid');
+  if (!VOCAB_LISTS.length) {
+    g.innerHTML = '<div class="muted">' +
+      (uz ? "Hali to'plam yo'q — birinchisini yarating." : 'No lists yet — create your first one.') + '</div>';
+    return;
+  }
+  g.innerHTML = VOCAB_LISTS.map(l => `
+    <div class="card">
+      <div class="row-between">
+        <span class="badge">${counts[l.id] || 0} ${uz ? "so'z" : 'words'}</span>
+        <button class="btn btn-outline btn-sm" data-vdel="${l.id}">🗑</button>
+      </div>
+      <h3 style="margin-top:10px">${esc(l.title)}</h3>
+      ${l.description ? `<div class="sub">${esc(l.description)}</div>` : ''}
+      <button class="btn btn-dark btn-sm" style="margin-top:12px" data-vopen="${l.id}">✎ ${uz ? "So'zlar" : 'Words'}</button>
+    </div>`).join('');
+  g.querySelectorAll('[data-vopen]').forEach(b => b.onclick = () => openVocabList(b.dataset.vopen));
+  g.querySelectorAll('[data-vdel]').forEach(b => b.onclick = () => deleteVocabList(b.dataset.vdel));
+}
+
+function openNewVocab() {
+  const uz = CURRENT_LANG === 'uz';
+  openModal(`
+    <h3>📚 ${uz ? "Yangi to'plam" : 'New list'}</h3>
+    <p class="sub">${uz ? "So'z to'plamining nomini kiriting." : 'Enter a name for the word list.'}</p>
+    <div class="field"><label>${uz ? "To'plam nomi" : 'List title'}</label>
+      <input type="text" id="vTitle" placeholder="SAT Words — Set 1"></div>
+    <div class="form-err" id="vErr"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-outline btn-sm" onclick="closeModal()">${uz ? 'Bekor qilish' : 'Cancel'}</button>
+      <button class="btn btn-dark btn-sm" id="vSave">${uz ? 'Yaratish' : 'Create'}</button>
+    </div>`);
+
+  $('vSave').onclick = async () => {
+    const err = $('vErr'); err.style.display = 'none';
+    const title = $('vTitle').value.trim();
+    if (!title) { err.textContent = t('auth.err.empty'); err.style.display = 'block'; return; }
+    $('vSave').disabled = true;
+    const { error } = await db.from('vocab_lists').insert({ title, created_by: ME.user.id });
+    if (error) { err.textContent = error.message; err.style.display = 'block'; $('vSave').disabled = false; return; }
+    closeModal();
+    await loadVocab();
+  };
+}
+
+async function deleteVocabList(id) {
+  const uz = CURRENT_LANG === 'uz';
+  if (!confirm(uz ? "To'plam o'chirilsinmi? So'zlari ham birga o'chadi."
+                  : 'Delete this list? Its words will be removed too.')) return;
+  const { error } = await db.from('vocab_lists').delete().eq('id', id);
+  if (error) return logError('deleteVocabList: ' + error.message);
+  await loadVocab();
+}
+
+async function openVocabList(id) {
+  const uz = CURRENT_LANG === 'uz';
+  const list = VOCAB_LISTS.find(l => l.id === id);
+  if (!list) return;
+  const { data: wrows, error } = await db.from('vocab_words')
+    .select('*').eq('list_id', id).order('position').order('created_at');
+  if (error) return logError('loadVocabWords: ' + error.message);
+  let words = wrows || [];
+
+  openModal(`
+    <h3>📚 ${esc(list.title)}</h3>
+    <p class="sub">${uz ? "So'z qo'shing — o'quvchilar shu to'plam bilan mashq qiladi."
+                        : 'Add words — students practice with this list.'}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input type="text" id="vWord" placeholder="${uz ? "So'z (inglizcha)" : 'Word (English)'}"
+        style="flex:1;min-width:140px;padding:9px 12px;border:1.5px solid #e6eaf2;border-radius:10px;font-size:14px">
+      <input type="text" id="vTrans" placeholder="${uz ? 'Tarjima' : 'Translation'}"
+        style="flex:1;min-width:120px;padding:9px 12px;border:1.5px solid #e6eaf2;border-radius:10px;font-size:14px">
+      <button class="btn btn-dark btn-sm" id="vAddWord">＋ ${uz ? "Qo'shish" : 'Add'}</button>
+    </div>
+    <details style="margin-top:10px">
+      <summary style="cursor:pointer;font-size:13px;color:#2563eb">${
+        uz ? "Ko'p qatorda qo'shish (har bir qatorda: so'z — tarjima)"
+           : 'Add many at a time (one per line: word — translation)'}</summary>
+      <textarea id="vBulk" rows="4" style="width:100%;margin-top:8px;padding:10px 12px;border:1.5px solid #e6eaf2;border-radius:10px;font-size:13.5px;font-family:inherit"
+        placeholder="ubiquitous — hamma joyda uchraydigan&#10;ephemeral — qisqa muddatli"></textarea>
+      <button class="btn btn-soft btn-sm" id="vBulkAdd" style="margin-top:6px">${
+        uz ? "Barchasini qo'shish" : 'Add all'}</button>
+    </details>
+    <div class="form-err" id="vErr"></div>
+    <div id="vWords" style="max-height:40vh;overflow:auto;margin-top:12px"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-dark btn-sm" onclick="closeModal()">${uz ? 'Yopish' : 'Close'}</button>
+    </div>`);
+
+  const showErr = m => { const err = $('vErr'); err.textContent = m; err.style.display = 'block'; };
+
+  const renderWords = () => {
+    const box = $('vWords');
+    if (!words.length) {
+      box.innerHTML = '<p class="muted">' + (uz ? "Hali so'z yo'q." : 'No words yet.') + '</p>';
+      return;
+    }
+    box.innerHTML = words.map((w, i) => `
+      <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid #eef1f7">
+        <div style="flex:1">
+          <b>${esc(w.word)}</b> <span class="muted">— ${esc(w.translation || '')}</span>
+          ${w.example ? `<div class="muted" style="font-size:12.5px;font-style:italic">${esc(w.example)}</div>` : ''}
+        </div>
+        <button class="btn btn-outline btn-sm" data-wdel="${i}">🗑</button>
+      </div>`).join('');
+    box.querySelectorAll('[data-wdel]').forEach(b => b.onclick = async () => {
+      const w = words[+b.dataset.wdel];
+      const { error: de } = await db.from('vocab_words').delete().eq('id', w.id);
+      if (de) return showErr(de.message);
+      words = words.filter(x => x.id !== w.id);
+      renderWords();
+    });
+  };
+  renderWords();
+
+  $('vAddWord').onclick = async () => {
+    const word = $('vWord').value.trim();
+    const translation = $('vTrans').value.trim();
+    if (!word) return showErr(t('auth.err.empty'));
+    const { data, error: ie } = await db.from('vocab_words')
+      .insert({ list_id: id, word, translation, position: words.length + 1 })
+      .select().single();
+    if (ie) return showErr(ie.message);
+    words.push(data);
+    $('vWord').value = ''; $('vTrans').value = ''; $('vWord').focus();
+    renderWords();
+  };
+
+  $('vBulkAdd').onclick = async () => {
+    const raw = $('vBulk').value.trim();
+    if (!raw) return showErr(t('auth.err.empty'));
+    const rows = [];
+    raw.split('\n').forEach(ln => {
+      const line = ln.trim();
+      if (!line) return;
+      // "so'z — tarjima" yoki "so'z | tarjima" yoki "so'z - tarjima"
+      const parts = line.split(/\s*[|;\t]\s*|\s+[—–-]\s+/);
+      const word = (parts[0] || '').trim();
+      if (!word) return;
+      rows.push({
+        list_id: id, word,
+        translation: (parts[1] || '').trim(),
+        example: (parts[2] || '').trim(),
+        position: words.length + rows.length + 1
+      });
+    });
+    if (!rows.length) return showErr(uz ? "Nima qo'shishni topa olmadim" : 'Nothing to add');
+    const { data, error: ie } = await db.from('vocab_words').insert(rows).select();
+    if (ie) return showErr(ie.message);
+    words = words.concat(data || []);
+    $('vBulk').value = '';
+    renderWords();
   };
 }
 

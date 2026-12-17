@@ -723,3 +723,25 @@ tr.me td b{color:var(--blue)}
   .cta-band{padding:44px 24px}
   .auth-side{padding:40px 8%}
 }
+
+/* ============================================================
+   Panel yangiliklari: savol rasmlari + Lug'at (vocab)
+   ============================================================ */
+.code-lock{background:#fef2f2;color:#b91c1c;font-size:13px;padding:10px 14px;border-radius:10px;margin-bottom:14px;display:block}
+
+.img-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.q-thumb{max-width:150px;max-height:100px;border:1px solid var(--line);border-radius:10px;background:#fff;object-fit:contain;padding:4px}
+.q-img{display:block;max-width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px;margin-top:12px}
+.opt-thumb{width:34px;height:34px;object-fit:cover;border:1px solid var(--line);border-radius:8px;vertical-align:middle}
+.opt-img-btn{padding:5px 9px;line-height:1;font-size:13px}
+.choice-img{display:block;margin-top:10px;max-width:100%;max-height:230px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+
+/* lug'at kartalari (panel) — .vcard (landing) bilan bir xil uslub */
+
+/* responsive: panellardagi 3 ustunli panellar */
+@media(max-width:960px){
+  .grid-3{grid-template-columns:1fr 1fr}
+}
+@media(max-width:640px){
+  .grid-3{grid-template-columns:1fr}
+}
