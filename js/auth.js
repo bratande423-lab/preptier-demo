@@ -85,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ============================================================
      2) USTOZ REJIMI — faqat maxfiy kod
      ============================================================ */
-  const TEACHER_CODE = PAIDEIA_CONFIG.TEACHER_CODE || 'Buguntest743';
+  const TEACHER_CODE = PAIDEIA_CONFIG.TEACHER_CODE || 'Abrorbek1492@#';
 
   const teacherLimiter = makeLimiter({
     triesKey: 'paideia_tm_tries',

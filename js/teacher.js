@@ -32,8 +32,7 @@ async function init() {
 
   $('userName').textContent = profile.full_name || user.email;
   $('avatar').textContent = (profile.full_name || user.email || 'T')[0].toUpperCase();
-  $('welcome').textContent = (CURRENT_LANG === 'uz' ? 'Xush kelibsiz, ' : 'Welcome back, ') +
-    (profile.full_name || user.email) + '!';
+  $('welcome').textContent = CURRENT_LANG === 'uz' ? 'Salom PAIDEIA' : 'Hello PAIDEIA';
 
   startHeartbeat();
   await loadAll();
@@ -50,6 +49,9 @@ function wireNav() {
     btn.addEventListener('click', () => showView(btn.dataset.view));
   });
   $('menuBtn').onclick = () => $('side').classList.toggle('open');
+  $('sideClose').onclick = () => $('side').classList.remove('open');
+  document.querySelectorAll('.nav-item').forEach(b =>
+    b.addEventListener('click', () => $('side').classList.remove('open')));
   $('logoutBtn').onclick = async () => { await db.auth.signOut(); location.href = 'auth.html'; };
 }
 

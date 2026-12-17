@@ -71,6 +71,9 @@ function wireNav() {
   document.querySelectorAll('[data-goto]').forEach(b =>
     b.addEventListener('click', () => showView(b.dataset.goto)));
   $('menuBtn').onclick = () => $('side').classList.toggle('open');
+  $('sideClose').onclick = () => $('side').classList.remove('open');
+  document.querySelectorAll('.nav-item').forEach(b =>
+    b.addEventListener('click', () => $('side').classList.remove('open')));
   $('logoutBtn').onclick = async () => { await db.auth.signOut(); location.href = 'auth.html'; };
 }
 

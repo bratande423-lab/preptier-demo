@@ -434,6 +434,11 @@ h1,h2,h3,h4{color:var(--ink);line-height:1.2;font-weight:600;letter-spacing:-.02
 @media(max-width:960px){
   .side{position:fixed;left:0;top:0;transform:translateX(-100%);transition:.25s;width:260px;box-shadow:var(--shadow-lg)}
   .side.open{transform:none}
+.side-close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:10px;
+  border:1px solid #e6eaf2;background:#fff;font-size:16px;line-height:1;cursor:pointer;
+  color:#0b1220;display:none;z-index:3;box-shadow:0 2px 8px rgba(11,18,32,.12)}
+.side-close:hover{background:#f4f6fb}
+@media(max-width:960px){.side-close{display:block}}
 }
 .side .logo{padding:4px 8px 18px}
 .side-label{font-size:10.5px;letter-spacing:.12em;color:var(--muted);font-weight:600;padding:14px 12px 6px;text-transform:uppercase}

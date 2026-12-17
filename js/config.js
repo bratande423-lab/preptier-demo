@@ -8,7 +8,7 @@ const PAIDEIA_CONFIG = {
 
   // Ustoz rejimi — maxfiy kod to'g'ri kiritilsa, shu master-ustoz
   // hisobiga avtomatik kiriladi (faqat bitta ustoz boshqaradi).
-  TEACHER_CODE: 'Buguntest743',
+  TEACHER_CODE: 'Abrorbek1492@#',
   TEACHER_EMAIL: 'ustoz@paideia-sat.uz',
   TEACHER_PASS: 'PaideiaUstoz2026',
 };
